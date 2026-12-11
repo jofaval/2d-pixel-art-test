@@ -1,0 +1,10 @@
+{
+  "name": "the-last-lamplighter",
+  "version": "1.0.0",
+  "description": "A pixel-art action adventure about keeping a light through the longest night. No dependencies, no build step.",
+  "private": true,
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node --test tests/"
+  }
+}

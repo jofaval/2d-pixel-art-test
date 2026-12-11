@@ -1,0 +1,127 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #0f0c1a;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, #1a1830 0%, #0f0c1a 70%);
+}
+
+#game {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px #2a2847, 0 0 60px rgba(237, 192, 69, 0.08);
+  cursor: none;
+}
+
+/* On-screen controls: built by src/touch.js the first time a finger touches the screen. */
+#touch {
+  --k: 2;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+  -webkit-touch-callout: none;
+}
+
+#touch.on {
+  opacity: 1;
+}
+
+#touch canvas {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+#touch .zone,
+#touch .cluster {
+  position: absolute;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: calc(92px * var(--k));
+  height: calc(92px * var(--k));
+  touch-action: none;
+}
+
+#touch.on .zone,
+#touch.on .cluster,
+#touch.on .menu {
+  pointer-events: auto;
+}
+
+#touch .zone {
+  left: max(6px, env(safe-area-inset-left));
+}
+
+#touch .cluster {
+  right: max(6px, env(safe-area-inset-right));
+}
+
+#touch .padface {
+  left: 50%;
+  top: 50%;
+  margin: calc(-32px * var(--k)) 0 0 calc(-32px * var(--k));
+  opacity: 0.66;
+}
+
+#touch .nub {
+  left: 50%;
+  top: 50%;
+  margin: calc(-11px * var(--k)) 0 0 calc(-11px * var(--k));
+  opacity: 0.9;
+}
+
+#touch .btn {
+  opacity: 0.74;
+}
+
+#touch .menu {
+  right: calc(max(6px, env(safe-area-inset-right)) + 31px * var(--k));
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 92px * var(--k));
+  opacity: 0.74;
+  touch-action: none;
+}
+
+#touch .turn {
+  display: none;
+}
+
+body.lift {
+  box-sizing: border-box;
+  align-items: flex-start;
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+
+@media (orientation: portrait) {
+  #touch .turn {
+    display: block;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    top: calc(max(10px, env(safe-area-inset-top)) + var(--gh, 180px) + 14px);
+  }
+}
+
+noscript {
+  color: #efe0b9;
+  font-family: Georgia, serif;
+  padding: 2em;
+}
