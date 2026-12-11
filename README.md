@@ -18,7 +18,7 @@ HOST=0.0.0.0 npm start     # ...and reachable from a phone on the same network
 
 The repository root is the whole game, so any static host can serve it as it stands.
 
-A first playthrough should take about an hour. The game saves whenever you rest at a lit waylamp and whenever you walk from one place to another.
+A first playthrough should take somewhere around an hour. The game saves whenever you rest at a lit waylamp and whenever you walk from one place to another; if you fall, you wake beside the last lamp you lit, or at the last door you came through.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -31,6 +31,13 @@ A first playthrough should take about an hour. The game saves whenever you rest 
 | Mute · fullscreen | `M` · `F` | |
 
 Three quick blade strokes chain into a heavier third. Every blow you land restores a little Lumen, the light that glyphs spend.
+
+A few things worth knowing before the gate lamp goes out:
+
+- Light every waylamp you pass. It is the job, and a lit lamp is where you wake.
+- A boss that is open — blooming, stunned, spent after a lunge — will not hurt you for standing against it, so get close and make it count. A boss with its guard up is not worth swinging at: a blow that rings off a shield earns no Lumen.
+- Glyphs force openings, but the same word holds a boss a little less each time until it has had a few seconds to forget. Mix them, and let the boss make its own mistakes.
+- Bram's sunpetal tonic catches you once when you fall. Carry three into anything with a name.
 
 **On a phone or tablet** a thumb pad and four buttons appear the first time you touch the screen (and step aside again if you pick up a keyboard or gamepad). Tap the picture to turn the page in conversations. Landscape gives the larger view.
 
@@ -58,7 +65,7 @@ The whole game is one night: dusk in the village, moonlight in Mossgate Woods, t
   - **Rime** — a wave of frost. Freezes foes where they stand (strike to shatter), turns water to ice you can walk on.
   - **Gale** — step with the wind across pits and open water; sets old wind-wheels turning.
   - **Dawn** — the word the Aurel never learned.
-- **Combat with weight**: a three-stroke combo, a dodge roll, hit-stop, knockback, screen shake, thirteen kinds of enemy with distinct habits (shield-bearing Hollows that must be baited, lurking Bogjaws, flame-proof Cinderlings…) and **four bosses**, each built around the glyph you have just learned.
+- **Combat with weight**: a three-stroke combo, a dodge roll, hit-stop, knockback, screen shake, thirteen kinds of enemy with distinct habits (shield-bearing Hollows that must be baited, lurking Bogjaws, flame-proof Cinderlings…) and **four bosses** with readable tells, each of which an automated pilot beats using nothing but the buttons a player has.
 - **Three dungeons** of braziers, brambles, pressure plates, locked doors, frozen crossings and chasms — with progression that is verified by automated tests.
 - **A village that lives through the night**: a dozen characters whose words change with every act, shops, a cat named Soot, and sixteen fragments of Aurel history to piece together in the journal.
 - **A journal worth opening**: satchel, annals, a bestiary, and Maren's hand-lettered map of the valley, on which the dark visibly lifts as each great lamp is relit and which keeps count of the waylamps, annals and chests each place still holds.
@@ -146,8 +153,9 @@ The suite runs the real game headlessly under Node with a do-nothing canvas:
 
 - **Maps** — every map is well-formed, every exit is paired, every arrival point is standable, every annal is placed exactly once, the journal's counts can all be completed, and the typeface can draw every character the script uses.
 - **Reachability** — flood-fills each map on the real collision data with and without each glyph, proving the critical path exists *and* that the gates genuinely need the glyphs they are meant to need.
-- **Story** — plays the whole game from the prologue to the credits through the real scripts, puzzles and boss logic.
-- **Robustness** — a seeded "monkey" mashes the controls for 2,400 frames on every map while invariants are checked; plus death, saving, shops and menus.
+- **Story** — walks the whole plot from the prologue to the credits through the real scripts and puzzles. (Here the bosses are woken for real but felled by fiat; they are fought properly in the next suite.)
+- **Bosses** — a pilot that can only press buttons (`tests/helpers/pilot.js`: it looks a third of a second ahead, steps out of what would hurt, rolls through what it cannot step out of, strikes when the boss is open) beats the Thornmother, the Tollmaw, Keeper Tarn, the Hollow King and the Gloam, with no god mode, starting from exactly the hearts the story hands out. The same suite pins down the rules of fair play: an open boss never hurts whoever is striking it, a glyph cannot hold a boss open forever, and falling to the Gloam does not mean fighting the King twice.
+- **Robustness** — a seeded "monkey" mashes the controls for 2,400 frames on every map while invariants are checked; plus death and where it returns you, saving, shops and menus.
 - **Audio** — the score parses, loops are bar-aligned, the lullaby appears where it should, and the engine is a safe no-op without Web Audio.
 
 Append `?debug` to the URL for a frame-rate readout; `?new` skips the title straight into a new game.
