@@ -114,6 +114,7 @@
       G.player.inv = 0;
       G.fx.clear();
       G.script.reset();
+      G.story.watchers.length = 0;
       G.setScene('game');
       G.world.load(st.at.map, st.at);
       if (!G.flag('intro')) G.story.begin();
@@ -251,8 +252,8 @@
       G.fx.sparkle(G.player.x, G.player.y - 12, 14);
       G.fx.ring(lamp.x, lamp.y - 26, { r0: 3, r1: 26, life: 0.5, cols: ['au4', 'au3', 'au2'], layer: 'glow' });
       sfx('heal');
-      game.save();
-      G.toast('Rested by lamplight. Progress saved.');
+      // only claim what is true: some browsers (private windows, mostly) refuse to keep anything
+      G.toast(game.save() ? 'Rested by lamplight. Progress saved.' : 'Rested by lamplight. But this browser is refusing to keep a save.');
     },
 
     onIceMelt(cx, cy) {
@@ -275,6 +276,9 @@
       }
       game.mode = 'dead';
       game.deadT = 0;
+      // whatever journey was under way is over
+      game.fadeThen = null;
+      if (game.fadeDir > 0) game.fadeDir = -1;
       st.deaths++;
       if (G.audio && G.audio.music) {
         G.audio.stopMusic(0.5);
@@ -287,9 +291,11 @@
       st.hp = st.hearts * 2;
       st.lumen = st.lumenMax;
       G.player.deadState = false;
+      G.player.control = true;
       G.player.inv = 1.5;
       game.boss = null;
       game.mode = 'play';
+      game.fadeThen = null;
       st.at = Object.assign({}, st.respawn);
       game.fade = 1;
       game.fadeDir = -1;

@@ -99,14 +99,14 @@
       row(WEST, '#######..#######', WEST),
       row('KK#N##*##N#K', '#*#N###jj###N#*#', 'K*K###N###K*'),
       row('............', '................', '.....www....'),
-      row('.P........P.', '..P..........P..', '.....www..E.'),
+      row('.P........P.', '..P..........P..', '.....www.SE.'),
       row('....,,,,....', '...L............', '..f..www....'),
       row('...,,,,,,...', '................', '.....www..f.'),
       row('...,,r,,,...', '....%%%%%%%%....', '.....www.c..'),
       row('...,,,,,,...', '....%%%%%%%%....', '.....www....', '.k', '..'),
       row('....,,,,....', '....%%%%%%%%....', '.....www....'),
       row('.P........P.', '................', '..f..www....'),
-      row('.....I......', '..P....y.....P..', '.....www..E.'),
+      row('.....I......', '..P....y.....P..', '.....www.SE.'),
       row('............', '................', '.....www....'),
       row(WEST, '#######..#######', WEST),
       row(WEST, '#######..#######', WEST),
@@ -132,6 +132,8 @@
       row(WEST, '......%%%%......', WEST),
       row(WEST, '#######11#######', WEST),
     ],
+    // The stone readers (S) on the far bank are not only for show: each stands between its brazier and the near
+    // bank, so that Kindle cannot simply be thrown across the water. The braziers want Rime, and feet on ice.
     things: {
       1: { t: 'exit', to: 'woods:2', on: '.' },
       A: { t: 'brazier', group: 'a' },

@@ -366,6 +366,11 @@
           if (!G.flag('taper')) yield S.say(null, 'The road east is no place to go empty-handed.', { portrait: false });
           else if (G.flag('wick')) yield S.say('Wick', 'Not THAT way! The gate-lamp, tall one. Light it first!');
           else yield S.say('Garrick', 'Not past the gate without the gate-lamp lit, Wren. Maren\'s rule, not mine.');
+        } else if (need === 'ward1' && G.flag('wick')) {
+          yield S.say('Wick', 'Not this road. Not yet. There is a great lamp still dark behind us, in the Athenaeum. I can feel it, like a draught.');
+          yield S.say('Wick', 'A round is walked one lamp at a time. East first.');
+        } else if (need === 'ward2' && G.flag('wick')) {
+          yield S.say('Wick', G.flag('ward1') ? 'The mountain will keep. The second lamp is across the Glimmermere, west over the river. One at a time, tall one.' : 'The mountain will keep. The first lamp is east, in the Athenaeum. One at a time, tall one.');
         } else yield S.say(null, 'Not yet.', { portrait: false });
       };
     },

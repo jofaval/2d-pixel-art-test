@@ -130,6 +130,101 @@ test('falling costs no more than the walk from the last door, or from the last l
   assert.ok(G.world.find((e) => e.type === 'lamp').lit, 'and the lamp stays lit');
 });
 
+test('a blow that lands as the hero steps through a door does not strand them dead on the far side', () => {
+  endgameState();
+  G.game.travel('woods', { link: '1' });
+  h.step(40);
+  h.skip();
+  G.state.tonics = 0;
+  G.state.hp = 1;
+  G.player.inv = 0;
+  // the door is taken, and in the same frame something reaches the hero
+  G.game.travel('hearthmere', { link: '2' });
+  assert.strictEqual(G.game.mode, 'fade');
+  assert.strictEqual(G.player.hurt(1, G.player.x + 10, G.player.y), false, 'nothing should land once the door is taken');
+  h.step(60);
+  h.skip();
+  assert.strictEqual(G.world.id, 'hearthmere');
+  assert.strictEqual(G.game.mode, 'play');
+  assert.ok(G.state.hp > 0 && !G.player.deadState, 'the hero should arrive alive');
+  // and the other way about: fall first, and the door stays shut
+  G.state.hp = 1;
+  G.player.inv = 0;
+  G.player.hurt(1, G.player.x + 10, G.player.y);
+  h.step(3);
+  assert.strictEqual(G.game.mode, 'dead');
+  assert.strictEqual(G.player.canTravel(), false);
+});
+
+test('a scene that begins mid-swing does not leave the hero frozen with the blade out', () => {
+  endgameState();
+  G.game.travel('woods', { link: '1' });
+  h.step(40);
+  h.skip();
+  h.tap('act', 3);
+  assert.strictEqual(G.player.state, 'attack');
+  G.script.run(G.story.simple(null, 'A pause.'));
+  assert.strictEqual(G.player.atk, null);
+  assert.strictEqual(G.player.state, 'move');
+  h.skip();
+  h.tap('roll', 4);
+  assert.strictEqual(G.player.state, 'roll');
+  G.script.run(G.story.simple(null, 'Another.'));
+  assert.strictEqual(G.player.state, 'move');
+  h.skip();
+});
+
+test('ice that thaws under half a boot does not pin the hero in place', () => {
+  endgameState();
+  G.game.travel('hearthmere', { link: '2' });
+  h.step(40);
+  h.skip();
+  const p = G.player;
+  // stand on the east bank of the river at row 19, freeze the first tile, lean over it, and let it thaw
+  const edge = 10 * 16; // the river is columns 7 to 9
+  p.place(edge + 2, 19 * 16 + 11, 'left');
+  G.world.freeze(9, 19, 9);
+  h.step(2);
+  assert.ok(p.x - 5 < edge, 'the hero should be leaning over the ice');
+  G.world.ice.fill(0);
+  h.step(3);
+  assert.ok(!G.world.blocked(p.x - 5, p.y - 7, 10, 8, p, 'walk'), 'the hero should have been set back on clear ground');
+  const x0 = p.x;
+  h.hold('right', 20);
+  assert.ok(p.x > x0 + 10, 'and should be able to walk away');
+});
+
+test('when the browser will not keep a save, the game says so instead of claiming otherwise', () => {
+  endgameState();
+  G.game.travel('shore', { link: '1' });
+  h.step(40);
+  h.skip();
+  const keep = localStorage.setItem;
+  localStorage.setItem = () => {
+    throw new Error('QuotaExceededError');
+  };
+  try {
+    G.ui.toasts.length = 0;
+    const lamp = G.world.find((e) => e.type === 'lamp');
+    lamp.ignite(true);
+    G.player.place(lamp.x, lamp.y + 12, 'up');
+    G.game.restAt(lamp);
+    const said = G.ui.toasts.map((t) => t.text).join(' ');
+    assert.ok(/refusing/.test(said) && !/Progress saved/.test(said), 'should not claim to have saved: ' + said);
+    // leaving from the menu warns once, then goes
+    G.menu.open(4);
+    G.menu.sel = 4;
+    h.tap('act', 2);
+    assert.strictEqual(G.sceneName, 'game', 'the first press should only warn');
+    assert.ok(G.menu.unsaved);
+    h.draw();
+    h.tap('act', 2);
+    assert.strictEqual(G.sceneName, 'title');
+  } finally {
+    localStorage.setItem = keep;
+  }
+});
+
 test('pits and deep water cost half a heart and return the hero to safe ground', () => {
   endgameState();
   G.game.travel('heights', { link: '1' });

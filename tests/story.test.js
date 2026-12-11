@@ -225,6 +225,33 @@ test('prologue: with Wick awake and the gate lamp dark, the road east stays shut
   assert.strictEqual(G.world.id, 'woods', 'with the gate lamp lit the road east is open');
 });
 
+test('the roads west and north stay shut until the lamp before them is lit, whatever glyphs the hero carries', () => {
+  // as if Rime and Gale had been read off their plinths and the hero had then walked straight out again
+  G.state.glyphs = ['kindle', 'rime', 'gale'];
+  for (const f of ['rime', 'gale']) G.setFlag(f);
+  const tryRoad = (to, dir, frames) => {
+    go('hearthmere', 'j');
+    const exit = find((e) => e.type === 'exit' && e.spec.to === to);
+    const v = { left: [1, 0], up: [0, 1] }[dir];
+    G.player.place(exit.x + v[0] * 20, exit.y + v[1] * 20, dir);
+    h.hold(dir, frames);
+    h.step(40);
+    h.skip();
+    return G.world.id;
+  };
+  assert.strictEqual(tryRoad('shore:1', 'left', 60), 'hearthmere', 'the west road needs the first Wardlamp');
+  assert.strictEqual(tryRoad('heights:1', 'up', 60), 'hearthmere', 'the north road needs the second');
+  G.setFlag('ward1');
+  assert.strictEqual(tryRoad('shore:1', 'left', 60), 'shore');
+  assert.strictEqual(tryRoad('heights:1', 'up', 60), 'hearthmere', 'the north road still needs the second');
+  G.setFlag('ward2');
+  assert.strictEqual(tryRoad('heights:1', 'up', 60), 'heights');
+  // put the night back where the prologue left it
+  for (const f of ['rime', 'gale', 'ward1', 'ward2']) G.setFlag(f, false);
+  G.state.glyphs = ['kindle'];
+  G.state.glyph = 'kindle';
+});
+
 test('act one: Mossgate Woods, the Athenaeum, Rime and the Lamp of Remembering', () => {
   go('hearthmere', 'j');
   go('woods', '1');

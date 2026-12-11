@@ -186,6 +186,7 @@
 
     open(tab) {
       G.game.mode = 'pause';
+      menu.unsaved = false;
       menu.tab = tab || 0;
       menu.sel = menu.home();
       sfx('pause');
@@ -248,7 +249,12 @@
             sfx('ui_ok');
           } else if (menu.sel === 3) G.main.toggleFullscreen();
           else if (menu.sel === 4) {
-            G.game.save(true);
+            if (!G.game.save(true) && !menu.unsaved) {
+              // say so once; a second press leaves anyway
+              menu.unsaved = true;
+              sfx('ui_error');
+              return;
+            }
             sfx('ui_ok');
             if (G.audio && G.audio.setMuffle) G.audio.setMuffle(false);
             G.game.mode = 'play';
@@ -398,8 +404,13 @@
           G.text(ctx, k, cx, y0 + 13 + i * 11, { color: 'sa5' });
           G.text(ctx, d, cx + 68, y0 + 13 + i * 11, { color: 'st3' });
         });
-        G.text(ctx, 'The game saves when you rest at a lit waylamp', x0, PY + PH - 26, { color: 'st2' });
-        G.text(ctx, 'and whenever you walk from one place to another.', x0, PY + PH - 16, { color: 'st2' });
+        if (menu.unsaved) {
+          G.text(ctx, 'This browser is refusing to keep a save, so leaving', x0, PY + PH - 26, { color: 're4' });
+          G.text(ctx, 'now will lose the night. Choose again to leave anyway.', x0, PY + PH - 16, { color: 're4' });
+        } else {
+          G.text(ctx, 'The game saves when you rest at a lit waylamp', x0, PY + PH - 26, { color: 'st2' });
+          G.text(ctx, 'and whenever you walk from one place to another.', x0, PY + PH - 16, { color: 'st2' });
+        }
       }
     },
   });

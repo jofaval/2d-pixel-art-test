@@ -58,9 +58,10 @@
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     things: {
-      1: { t: 'exit', to: 'shore:1' },
+      // The night is walked one lamp at a time: each road out opens when the lamp before it is lit.
+      1: { t: 'exit', to: 'shore:1', need: 'ward1' },
       2: { t: 'exit', to: 'woods:1', need: 'gatelit', on: 'p' },
-      3: { t: 'exit', to: 'heights:1', on: '=' },
+      3: { t: 'exit', to: 'heights:1', on: '=', need: 'ward2' },
       8: { t: 'aqueduct', k: 'aqueduct' },
       A: { t: 'house', k: 'houseRed', knock: 'tam' },
       B: { t: 'house', k: 'inn', open: true },

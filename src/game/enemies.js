@@ -314,6 +314,7 @@
     const e = {
       type: 'enemy', kind, def, x, y, hx: x, hy: y, z: 0, hp: o.hp || def.hp, maxHp: o.hp || def.hp, box: def.box, hurtbox: def.hurt, solid: !!def.solid,
       state: 'idle', t: U.rrange(0.2, 1.2), seed: Math.random(), group: o.group || null, held: !!o.held, auto: null, rising: o.group === 'minion' ? 0.6 : 0,
+      drops: o.drop || null,
       frozen: 0, burn: 0, burnTick: 0, kbx: 0, kby: 0, flash: 0, stun: 0, spr: null, flip: false, oy: 0, alpha: 1, dir: 'down', walk: 0, blinkCd: 0,
       invuln: false, passive: false, tell: false, guard: false, low: !def.fly,
 
@@ -481,7 +482,7 @@
         if (cause === 'kindle' || cause === 'burn') G.fx.embers(this.x, y, 10);
         if (!silent) {
           sfx('enemy_die', { pitch: def.big ? 0.7 : 1 });
-          G.drops(this.x, this.y - 2, def.drop);
+          G.drops(this.x, this.y - 2, this.drops || def.drop);
           G.state.bestiary[this.kind] = (G.state.bestiary[this.kind] || 0) + 1;
           G.player.gainLumen(0.5);
           if (def.splits) {

@@ -879,21 +879,8 @@
           h.blocked = true;
           return true;
         }
-        const dmg = k === 'kindle' ? 3 : h.dmg || 1;
         this.hitSpark(h);
-        if (cfg.finale && !this.finaleDone && this.hp - dmg <= 0) {
-          this.finaleDone = true;
-          this.hp = 1;
-          this.flash = 0.2;
-          this.begin('kneel', 999);
-          sfx('boss_die');
-          G.game.hitstop = 12;
-          G.world.each('enemy', (o) => o !== this && o.die && o.die(true));
-          G.world.each('shot', (o) => (o.dead = true));
-          G.script.run(G.story.scripts[cfg.finale]);
-          return true;
-        }
-        this.damage(dmg);
+        this.damage(k === 'kindle' ? 3 : h.dmg || 1);
         return true;
       },
       onDead: cfg.onDead,
@@ -969,6 +956,24 @@
         L.add(this.x - cx, this.y - cy - 22 - this.z, 64, cfg.light, 0.6);
       },
     });
+    // The King does not die of his wounds. Whatever deals the last of them (a cut, a flame, the wind that breaks
+    // his guard), he falls to one knee and the story takes over. Every source of damage passes through here.
+    if (cfg.finale) {
+      const wound = e.damage;
+      e.damage = function (n) {
+        if (this.finaleDone || this.dying) return;
+        if (this.hp - n > 0) return wound.call(this, n);
+        this.finaleDone = true;
+        this.hp = 1;
+        this.flash = 0.2;
+        this.begin('kneel', 999);
+        sfx('boss_die');
+        G.game.hitstop = 12;
+        G.world.each('enemy', (o) => o !== this && o.die && o.die(true));
+        G.world.each('shot', (o) => (o.dead = true));
+        G.script.run(G.story.scripts[cfg.finale]);
+      };
+    }
     return e;
   }
 
@@ -1021,8 +1026,8 @@
           } else {
             const alive = G.world.ents.filter((o) => o.type === 'enemy' && o.kind === 'gloamling').length;
             for (let i = alive; i < 3; i++) {
-              const m = G.spawnEnemy('gloamling', this.x + U.rrange(-90, 90), this.y + U.rrange(40, 80), { group: 'minion' });
-              m.def = Object.assign({}, m.def, { drop: { mote: 0.85, heart: 0.15 } });
+              // these are what the hint promises: slain, they give back Lumen
+              const m = G.spawnEnemy('gloamling', this.x + U.rrange(-90, 90), this.y + U.rrange(40, 80), { group: 'minion', drop: { mote: 0.85, heart: 0.15 } });
               G.fx.gloam(m.x, m.y - 6, 10);
             }
             this.t = 2.2;

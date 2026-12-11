@@ -88,6 +88,40 @@ test('the same glyph holds a boss a little less each time, and blocked blows ear
   assert.strictEqual(swing(), 1.5, 'a blow that lands restores half a Lumen');
 });
 
+test('whatever takes the King\'s last point, a guard-breaking gust included, he kneels and the story goes on', () => {
+  const b = arrive('king');
+  b.hp = 1;
+  b.begin('idle', 99);
+  G.game.godMode = true;
+  G.player.place(b.x - 40, b.y, 'right');
+  h.step(2);
+  G.state.glyph = 'gale';
+  G.state.lumen = G.state.lumenMax;
+  G.player.castCd = 0;
+  G.input.tap('magic');
+  h.step(40);
+  G.game.godMode = false;
+  assert.strictEqual(b.state, 'kneel', 'he should fall to one knee, not die');
+  assert.ok(!b.dying && !G.flag('boss:king'));
+  h.skip(20000);
+  assert.ok(G.hasGlyph('dawn') && G.flag('kingFell'), 'the finale should have played');
+  assert.strictEqual(G.game.boss && G.game.boss.title, 'The Gloam');
+});
+
+test('the gloamlings the Gloam calls up give back Lumen when they fall, as the hint promises', () => {
+  arrive('king');
+  G.state.lumen = 0;
+  let motes = 0;
+  for (let i = 0; i < 40; i++) {
+    const m = G.spawnEnemy('gloamling', G.player.x + 60, G.player.y, { group: 'minion', drop: { mote: 0.85, heart: 0.15 } });
+    const before = all('pickup').filter((e) => e.kind === 'mote').length;
+    m.die(false);
+    if (all('pickup').filter((e) => e.kind === 'mote').length > before) motes++;
+    G.state.lumen = 0;
+  }
+  assert.ok(motes >= 24, 'most of them should leave a mote; only ' + motes + ' of 40 did');
+});
+
 test('the Hollow King and the Gloam can be beaten, and the morning comes only then', () => {
   // fight the King until he kneels and the Gloam stands
   let r = fight('king', { until: (b) => b && b.title === 'The Gloam' && !G.script.busy });

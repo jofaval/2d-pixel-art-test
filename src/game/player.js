@@ -201,7 +201,10 @@
         return;
       }
       switch (this.state) {
-        case 'move': this.updateMove(); break;
+        case 'move':
+          this.unstick();
+          this.updateMove();
+          break;
         case 'attack': this.updateAttack(); break;
         case 'roll': this.updateRoll(); break;
         case 'cast':
@@ -231,6 +234,24 @@
             this.state = 'move';
           }
           break;
+      }
+    },
+
+    // If something has closed around the hero (ice thawing under half a boot, most likely), step out of it to
+    // the nearest clear footing rather than standing there unable to move.
+    unstick() {
+      const world = G.world;
+      const b = this.box;
+      if (!world.blocked(this.x + b[0], this.y + b[1], b[2], b[3], this, 'walk')) return;
+      for (let r = 1; r <= 14; r++) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+          const nx = this.x + dx * r;
+          const ny = this.y + dy * r;
+          if (world.blocked(nx + b[0], ny + b[1], b[2], b[3], this, 'walk') || world.walkAt(nx, ny - 2) !== 0) continue;
+          this.x = nx;
+          this.y = ny;
+          return;
+        }
       }
     },
 
@@ -573,7 +594,8 @@
 
     hurt(dmg, sx, sy) {
       if (this.inv > 0 || this.deadState || this.state === 'dash' || this.state === 'fall' || this.state === 'item' || !this.control) return false;
-      if (G.game.godMode) return false;
+      // Nothing lands once a door has been stepped through: the way out is already taken.
+      if (G.game.godMode || G.game.mode === 'fade') return false;
       this.inv = 1.1;
       const dx = this.x - sx;
       const dy = this.y - 6 - sy;

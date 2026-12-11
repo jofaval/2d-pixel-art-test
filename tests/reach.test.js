@@ -231,10 +231,14 @@ test('every crossing the proofs rely on can really be made, with Rime on foot an
 });
 
 // Mechanisms, worked for real from somewhere the hero can actually stand at that point in the night.
+// Doors that a puzzle or a key opens are stood open here (the story test works those for real); what is left is
+// the ground itself, and what the glyphs can and cannot do across it.
 function workshop(id) {
   const start = prepare(id, '1');
   Object.assign(G.state, { glyphs: ['kindle', 'rime', 'gale'], hearts: 10, hp: 20, lumenMax: 10 });
-  for (const e of G.world.ents) if (e.type === 'enemy' || e.type === 'zone') e.dead = true;
+  for (const e of G.world.ents) {
+    if (e.type === 'enemy' || e.type === 'zone' || e.type === 'lock' || e.type === 'ward' || (e.type === 'gate' && !e.spec.arena)) e.dead = true;
+  }
   h.step(2);
   return start;
 }
@@ -306,4 +310,45 @@ test('every wind-wheel can be set turning by a real gust of Gale', () => {
     }
   }
   assert.ok(worked >= 4, 'expected several wheels, found ' + worked);
+});
+
+// The other half of the same question: a bolt of Kindle flies a long way, and water and pits do not stop it.
+// From everywhere the hero can stand *without* the glyph a brazier is meant to need, at every height within the
+// tile, real bolts are fired at it along every lane that could possibly touch it. None may light it.
+function kindleMustNotReach(id, can, pick, label) {
+  const start = workshop(id);
+  const seen = flood(start, can);
+  const targets = G.world.ents.filter((e) => e.type === 'brazier' && !e.lit && pick(e));
+  assert.ok(targets.length > 0, id + ': nothing to guard (' + label + ')');
+  const p = G.player;
+  for (const t of targets) {
+    const tx = Math.floor(t.x / TS);
+    const ty = Math.floor((t.y - 6) / TS);
+    const tries = [];
+    for (let k = 1; k <= 10; k++) {
+      for (const side of [-1, 0, 1]) {
+        tries.push([tx - k, ty + side, 'right'], [tx + k, ty + side, 'left'], [tx + side, ty - k, 'down'], [tx + side, ty + k, 'up']);
+      }
+    }
+    for (const [cx, cy, dir] of tries) {
+      if (!seen.has(cx + ',' + cy)) continue;
+      for (const off of [-4, 0, 4]) {
+        tryCast('kindle', cx, cy, dir, 0);
+        // nudge within the tile, across the line of fire, before the bolt is loosed
+        if (dir === 'left' || dir === 'right') p.y += off;
+        else p.x += off;
+        p.castCd = 0;
+        G.state.lumen = 10;
+        G.input.tap('magic');
+        h.step(62);
+        assert.ok(!t.lit, id + ': ' + label + ' at ' + tx + ',' + ty + ' was lit from ' + cx + ',' + cy + ' facing ' + dir + ' (offset ' + off + ')');
+      }
+    }
+  }
+}
+
+test('Kindle cannot reach across to the braziers that Rime and Gale are meant to guard', () => {
+  kindleMustNotReach('athenaeum', { kindle: 1 }, (e) => e.group === 'b', 'far-bank brazier without Rime');
+  kindleMustNotReach('solenne', { kindle: 1, gale: 1 }, (e) => e.group === 'a' && e.x < 10 * TS, 'west brazier without Rime');
+  kindleMustNotReach('solenne', { kindle: 1, rime: 1 }, (e) => e.group === 'a' && e.x < 10 * TS, 'west brazier without Gale');
 });

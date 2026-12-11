@@ -374,6 +374,16 @@
     },
     begin(it) {
       script.cur = { it, wait: null, result: undefined };
+      // The hero stops whatever they were in the middle of, rather than standing frozen in it for the whole scene:
+      // a swing is put away, a roll comes to its feet, a ride on the wind is seen through to its landing.
+      const p = G.player;
+      if (p.dash) {
+        p.x = p.dash.x1;
+        p.y = p.dash.y1;
+        p.dash = null;
+      }
+      p.atk = null;
+      if (p.state === 'attack' || p.state === 'roll' || p.state === 'cast' || p.state === 'hurt' || p.state === 'dash') p.state = 'move';
       G.player.control = false;
       G.player.moving = false;
       if (G.game.mode === 'play') G.game.mode = 'script';

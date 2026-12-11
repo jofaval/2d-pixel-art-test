@@ -287,7 +287,8 @@
     e.timed = s.timed || 0;
     e.timer = 0;
     e.lit = !!s.lit || (!s.timed && !!G.state.flags['bz:' + id]);
-    e.hurtbox = [-7, -14, 14, 15];
+    // One pixel short of the tile's top edge, so a bolt skimming the bottom of the row above cannot clip it.
+    e.hurtbox = [-7, -13, 14, 14];
     e.ignite = function () {
       if (this.lit) {
         if (this.timed) this.timer = this.timed;
