@@ -88,10 +88,14 @@
         x.fillStyle = G.hex('ink1');
         x.fillRect(0, 0, 32, 32);
         x.drawImage(G.spr.wick[0], 5, 2, 21, 27);
-        const link = document.createElement('link');
-        link.rel = 'icon';
+        let link = document.getElementById('icon');
+        if (!link) {
+          link = document.createElement('link');
+          link.rel = 'icon';
+          document.head.appendChild(link);
+        }
+        link.type = 'image/png';
         link.href = c.toDataURL('image/png');
-        document.head.appendChild(link);
       } catch (e) {
         /* a missing favicon is not worth failing over */
       }

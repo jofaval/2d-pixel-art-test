@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Last Lamplighter — Art Gallery</title>
+<link rel="icon" href="data:,">
 <style>
   body { margin: 0; padding: 12px; background: #1a1830; color: #efe0b9; font: 11px/1.3 monospace; }
   h1 { font: 15px monospace; margin: 4px 0 10px; color: #edc045; }
@@ -33,6 +34,7 @@
 <script src="../src/art/props.js"></script>
 <script src="../src/art/terrain.js"></script>
 <script src="../src/art/murals.js"></script>
+<script src="../src/art/vale.js"></script>
 <script>
 (function () {
   const G = window.G;
@@ -81,6 +83,16 @@
     const h = document.createElement('h2'); h.textContent = key; out.appendChild(h);
     const row = document.createElement('div'); row.className = 'row'; out.appendChild(row);
     walk(row, G.spr[key], '', 0);
+  }
+  if (!only || only === 'map') {
+    const h = document.createElement('h2'); h.textContent = 'Map of Vael'; out.appendChild(h);
+    const row = document.createElement('div'); row.className = 'row'; out.appendChild(row);
+    addCell(row, G.vale.sheet, 'the sheet');
+    const c = G.makeCanvas(G.vale.W, G.vale.H); const ctx = c.getContext('2d');
+    ctx.drawImage(G.vale.sheet, 0, 0);
+    ctx.globalAlpha = 0.52;
+    for (const k of Object.keys(G.vale.SHADES)) ctx.drawImage(G.vale.shade(k), 0, 0);
+    addCell(row, c, 'under the Gloam');
   }
   if (!only || only === 'font') {
     const h = document.createElement('h2'); h.textContent = 'Wickhand typeface'; out.appendChild(h);
