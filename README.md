@@ -12,10 +12,13 @@
 Open `index.html` in a modern browser (double-clicking the file works), or serve the folder:
 
 ```sh
-npm start        # http://localhost:8080  (plain Node, nothing to install)
+npm start                  # http://localhost:8080  (plain Node, nothing to install)
+HOST=0.0.0.0 npm start     # ...and reachable from a phone on the same network
 ```
 
-A full playthrough takes roughly 45–60 minutes. The game saves whenever you rest at a lit waylamp and whenever you walk from one place to another.
+The repository root is the whole game, so any static host can serve it as it stands.
+
+A first playthrough should take about an hour. The game saves whenever you rest at a lit waylamp and whenever you walk from one place to another.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |

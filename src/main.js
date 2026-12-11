@@ -33,6 +33,15 @@
       window.addEventListener('resize', main.resize);
       G.input.init();
       if (G.touch) G.touch.init();
+      // Looking away should never cost a heart: open the satchel when the window loses focus mid-play.
+      const away = () => {
+        const free = G.sceneName === 'game' && G.game.mode === 'play' && !G.script.busy && !G.dialog.active && !(G.cine && G.cine.active);
+        if (free && main.ready) G.menu.open(0);
+      };
+      window.addEventListener('blur', away);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) away();
+      });
       if (G.audio && G.audio.init) G.audio.init();
 
       // Paint one frame of "loading" before the art is generated, so the page never looks dead.
