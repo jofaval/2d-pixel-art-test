@@ -225,6 +225,45 @@ test('when the browser will not keep a save, the game says so instead of claimin
   }
 });
 
+test('a pressure plate wants a weight that stays: boots do not open its gate, but they call a stray block home', () => {
+  endgameState();
+  G.game.travel('athenaeum', { link: '1' });
+  h.step(40);
+  h.skip();
+  for (const e of G.world.ents) if (e.type === 'enemy') e.dead = true;
+  h.step(2);
+  const p = G.player;
+  const plate = G.world.find((e) => e.type === 'plate');
+  const block = G.world.find((e) => e.type === 'block');
+  const home = [block.x, block.y];
+  const stepOn = () => {
+    p.place(plate.x, plate.y - 2, 'up');
+    h.step(4);
+  };
+  stepOn();
+  assert.ok(plate.down && !plate.held, 'the plate should sink under the hero without being held');
+  assert.ok(!G.flag('trig:athenaeum:g2'), 'and its gate should stay shut');
+  // shove the block off to one side, the way a careless push does
+  p.place(block.x - 14, block.y - 3, 'right');
+  for (let i = 0; i < 200 && block.x < home[0] + 30; i++) {
+    G.input.sim('right', true);
+    h.step(1);
+  }
+  G.input.sim('right', false);
+  h.step(20);
+  assert.ok(block.x >= home[0] + 30, 'the block should have been pushed two tiles east');
+  stepOn();
+  assert.deepStrictEqual([block.x, block.y], home, 'stepping on the plate should bring the block home');
+  // and with the block on it, the plate holds and the gate opens for good
+  p.place(block.x, block.y + 14, 'up');
+  for (let i = 0; i < 400 && !G.flag('trig:athenaeum:g2'); i++) {
+    G.input.sim('up', true);
+    h.step(1);
+  }
+  G.input.sim('up', false);
+  assert.ok(plate.held && G.flag('trig:athenaeum:g2'));
+});
+
 test('pits and deep water cost half a heart and return the hero to safe ground', () => {
   endgameState();
   G.game.travel('heights', { link: '1' });

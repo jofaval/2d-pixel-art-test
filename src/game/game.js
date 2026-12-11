@@ -184,7 +184,7 @@
         return n > 0 && ok;
       };
       if (kind === 'braziers') return all('brazier', (e) => e.lit);
-      if (kind === 'plates') return all('plate', (e) => e.down);
+      if (kind === 'plates') return all('plate', (e) => e.held);
       if (kind === 'wheels') return all('wheel', (e) => e.on);
       if (kind === 'kills') return !w.find((e) => e.type === 'enemy' && e.group === arg);
       if (kind === 'lamps') {

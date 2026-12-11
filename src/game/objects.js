@@ -523,6 +523,19 @@
     e.staticBox = null;
     e.push = 0;
     e.slide = null;
+    e.hx = e.x;
+    e.hy = e.y;
+    // Back to where it began, in a puff of dust: how a block that has been shoved somewhere useless is recovered.
+    e.home = function () {
+      if (this.slide || (this.x === this.hx && this.y === this.hy)) return false;
+      G.fx.dust(this.x, this.y, 8);
+      this.x = this.hx;
+      this.y = this.hy;
+      this.push = 0;
+      G.fx.dust(this.x, this.y, 8);
+      sfx('block', { pitch: 0.7 });
+      return true;
+    };
     e.tryPush = function (dir) {
       if (this.slide) return;
       this.push += G.DT;
@@ -562,18 +575,39 @@
     const e = prop('plate', footX(s), footY(s) - 1);
     e.type = 'plate';
     e.group = s.group || 'a';
-    e.down = false;
+    e.down = false; // sunk under any weight at all
+    e.held = false; // sunk under a weight that will stay: this is what its gate listens for
     e.layer = 'flat';
     e.update = function () {
-      let on = false;
+      let stone = false;
+      let boots = false;
       for (const o of G.world.ents) {
         if (o.dead || (o.type !== 'block' && o.type !== 'player')) continue;
-        if (Math.abs(o.x - this.x) < 8 && Math.abs(o.y - 2 - this.y + 6) < 9) on = true;
+        if (Math.abs(o.x - this.x) >= 8 || Math.abs(o.y - 2 - this.y + 6) >= 9) continue;
+        if (o.type === 'block') stone = true;
+        else boots = true;
       }
+      const on = stone || boots;
       if (on !== this.down) {
         this.down = on;
         this.def = G.PROPS[on ? 'plateDown' : 'plate'];
         sfx('plate', { pitch: on ? 1 : 1.3 });
+        // The hero's own weight sinks the plate but will not hold it. What it does do is call the blocks home,
+        // so that one shoved into a corner is never lost for good.
+        if (boots && !stone) {
+          let moved = false;
+          G.world.each('block', (b) => {
+            if (b.home()) moved = true;
+          });
+          sfx('locked', { vol: 0.6, pitch: 0.8 });
+          if (!G.flag('hint:plate') || moved) {
+            G.setFlag('hint:plate');
+            G.toast(moved ? 'The plate sinks, and the stone block grinds back to where it began.' : 'The plate sinks under you and a gate shudders, but it will not hold. It wants a weight that stays.');
+          }
+        }
+      }
+      if (stone !== this.held) {
+        this.held = stone;
         G.game.checkTriggers();
       }
     };

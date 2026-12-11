@@ -23,15 +23,23 @@ const stand = (cx, cy) => cx >= 0 && cy >= 0 && cx < G.world.w && cy < G.world.h
 const airy = (cx, cy) => cx >= 0 && cy >= 0 && cx < G.world.w && cy < G.world.h && !G.world.blocked(cx * TS + 3, cy * TS + 4, 10, 8, null, 'fly');
 const klass = (cx, cy) => G.world.walk[cy * G.world.w + cx];
 
+// What the glyphs can be counted on to do: Rime bridges five tiles of water in a line, Gale clears three tiles of
+// pit or water. Every such crossing is made for real further down.
 const RIME_TILES = 5;
 const GALE_TILES = 3;
+// What they might manage at the very most. Anything that is meant to be out of reach has to stay out of reach
+// even then, so the "cannot" floods use these: Gale with pixel-perfect footing clears four tiles; and Rime, cast
+// again from the ice it has just made, can in the end walk across any water at all.
+const GALE_AT_MOST = 4;
 
-// can: { kindle, rime, gale }. Brambles need Kindle; Rime bridges up to five tiles of water in a line;
-// Gale clears up to three tiles of pit or water. (Both figures are checked against the real thing below.)
-// `shut` is an optional set of tiles to treat as walls.
-function flood(start, can, shut) {
+// can: { kindle, rime, gale }; brambles need Kindle. `shut` is an optional set of tiles to treat as walls.
+// With `most`, the glyphs are given the benefit of every doubt.
+function flood(start, can, shut, most) {
+  const rimeTiles = RIME_TILES;
+  const galeTiles = most ? GALE_AT_MOST : GALE_TILES;
+  const iced = (x, y) => most && can.rime && x >= 0 && y >= 0 && x < G.world.w && y < G.world.h && klass(x, y) === 2 && airy(x, y);
   const brambles = new Set(G.world.ents.filter((e) => e.type === 'bramble').map((e) => Math.floor(e.x / TS) + ',' + Math.floor((e.y - 6) / TS)));
-  const ok = (x, y) => stand(x, y) && !(shut && shut.has(x + ',' + y)) && (can.kindle || !brambles.has(x + ',' + y));
+  const ok = (x, y) => (stand(x, y) || iced(x, y)) && !(shut && shut.has(x + ',' + y)) && (can.kindle || !brambles.has(x + ',' + y));
   const seen = new Set([start.join(',')]);
   const queue = [start];
   const visit = (x, y) => {
@@ -46,13 +54,13 @@ function flood(start, can, shut) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       visit(x + dx, y + dy);
       if (can.rime) {
-        for (let k = 1; k <= RIME_TILES; k++) {
+        for (let k = 1; k <= rimeTiles; k++) {
           if (!airy(x + dx * k, y + dy * k) || klass(x + dx * k, y + dy * k) !== 2) break;
           if (ok(x + dx * (k + 1), y + dy * (k + 1))) visit(x + dx * (k + 1), y + dy * (k + 1));
         }
       }
       if (can.gale) {
-        for (let k = 1; k <= GALE_TILES; k++) {
+        for (let k = 1; k <= galeTiles; k++) {
           const c = airy(x + dx * k, y + dy * k) ? klass(x + dx * k, y + dy * k) : 1;
           if (c !== 2 && c !== 3) break;
           if (ok(x + dx * (k + 1), y + dy * (k + 1))) visit(x + dx * (k + 1), y + dy * (k + 1));
@@ -76,6 +84,7 @@ const cannot = (seen, list, label) => {
   for (const s of list) assert.ok(!near(seen, s), label + ' at ' + s.cx + ',' + s.cy + ' should NOT be reachable yet');
 };
 const exitTo = (to) => (s) => s.to.split(':')[0] === to;
+const atMost = (start, can) => flood(start, can, null, true);
 
 test('Hearthmere: the square is open, the river needs Rime, the ravine needs Gale', () => {
   const start = prepare('hearthmere', 'j');
@@ -85,11 +94,11 @@ test('Hearthmere: the square is open, the river needs Rime, the ravine needs Gal
   reaches(none, things('exit', exitTo('inn')), 'inn door');
   reaches(none, things('exit', exitTo('archive')), 'archive door');
   reaches(none, things('npc'), 'villager');
-  cannot(none, things('exit', exitTo('shore')), 'west road');
-  cannot(none, things('exit', exitTo('heights')), 'north road');
+  cannot(atMost(start, { kindle: 1 }), things('exit', exitTo('shore')), 'west road');
+  cannot(atMost(start, { kindle: 1 }), things('exit', exitTo('heights')), 'north road');
   const rime = flood(start, { kindle: 1, rime: 1 });
   reaches(rime, things('exit', exitTo('shore')), 'west road');
-  cannot(rime, things('exit', exitTo('heights')), 'north road');
+  cannot(atMost(start, { kindle: 1, rime: 1 }), things('exit', exitTo('heights')), 'north road');
   reaches(flood(start, { kindle: 1, rime: 1, gale: 1 }), things('exit', exitTo('heights')), 'north road');
 });
 
@@ -99,8 +108,8 @@ test('Mossgate Woods: the road reaches the Athenaeum; side treasures need Kindle
   reaches(none, things('brazier'), 'door brazier');
   reaches(none, things('exit', exitTo('athenaeum')), 'Athenaeum door');
   reaches(none, things('lamp'), 'waylamp');
-  cannot(none, things('chest', (s) => s.loot === 'heart'), 'bramble-nook chest');
-  cannot(none, things('chest', (s) => s.loot === 'vessel'), 'islet chest');
+  cannot(atMost(start, {}), things('chest', (s) => s.loot === 'heart'), 'bramble-nook chest');
+  cannot(atMost(start, { kindle: 1 }), things('chest', (s) => s.loot === 'vessel'), 'islet chest');
   reaches(flood(start, { kindle: 1 }), things('chest', (s) => s.loot === 'heart'), 'bramble-nook chest');
   reaches(flood(start, { kindle: 1, rime: 1 }), things('chest', (s) => s.loot === 'vessel'), 'islet chest');
 });
@@ -113,8 +122,8 @@ test('Rootbound Athenaeum: Kindle opens the first half, Rime the second', () => 
   reaches(k, things('plate'), 'pressure plate');
   reaches(k, things('pedestal'), 'Rime plinth');
   reaches(k, things('lamp'), 'waylamp');
-  cannot(k, things('brazier', (s) => s.group === 'b'), 'far-bank brazier');
-  cannot(flood(start, {}), things('chest', (s) => s.loot === 'key'), 'key chest (behind brambles)');
+  cannot(atMost(start, { kindle: 1 }), things('brazier', (s) => s.group === 'b'), 'far-bank brazier');
+  cannot(atMost(start, {}), things('chest', (s) => s.loot === 'key'), 'key chest (behind brambles)');
   const r = flood(start, { kindle: 1, rime: 1 });
   reaches(r, things('brazier', (s) => s.group === 'b'), 'far-bank brazier');
   reaches(r, things('boss'), 'the Thornmother');
@@ -123,7 +132,7 @@ test('Rootbound Athenaeum: Kindle opens the first half, Rime the second', () => 
 
 test('Glimmermere: no crossing without Rime', () => {
   const start = prepare('shore', '1');
-  cannot(flood(start, { kindle: 1 }), things('exit', exitTo('cloister')), 'Cloister door');
+  cannot(atMost(start, { kindle: 1 }), things('exit', exitTo('cloister')), 'Cloister door');
   const r = flood(start, { kindle: 1, rime: 1 });
   reaches(r, things('exit', exitTo('cloister')), 'Cloister door');
   reaches(r, things('chest'), 'islet chest');
@@ -135,9 +144,9 @@ test('Sunken Cloister: Rime reaches the key and the Gale plinth; only Gale cross
   const r = flood(start, { kindle: 1, rime: 1 });
   reaches(r, things('chest', (s) => s.loot === 'key'), 'key chest');
   reaches(r, things('pedestal'), 'Gale plinth');
-  cannot(r, things('wheel'), 'wind-wheel');
-  cannot(r, things('boss'), 'the Tollmaw');
-  cannot(flood(start, { kindle: 1 }), things('pedestal'), 'Gale plinth without Rime');
+  cannot(atMost(start, { kindle: 1, rime: 1 }), things('wheel'), 'wind-wheel');
+  cannot(atMost(start, { kindle: 1, rime: 1 }), things('boss'), 'the Tollmaw');
+  cannot(atMost(start, { kindle: 1 }), things('pedestal'), 'Gale plinth without Rime');
   const g = flood(start, { kindle: 1, rime: 1, gale: 1 });
   reaches(g, things('wheel'), 'wind-wheel');
   reaches(g, things('boss'), 'the Tollmaw');
@@ -146,7 +155,7 @@ test('Sunken Cloister: Rime reaches the key and the Gale plinth; only Gale cross
 
 test('Windscar Heights: every tier needs Gale', () => {
   const start = prepare('heights', '1');
-  const r = flood(start, { kindle: 1, rime: 1 });
+  const r = atMost(start, { kindle: 1, rime: 1 });
   cannot(r, things('wheel'), 'wind-wheel');
   cannot(r, things('boss'), 'Tarn');
   const g = flood(start, { kindle: 1, rime: 1, gale: 1 });
@@ -164,8 +173,8 @@ test('Solenne: all three words are needed to reach the throne', () => {
   reaches(all, things('chest'), 'chest');
   const west = things('brazier', (s) => s.group === 'a' && s.cx < 10);
   assert.strictEqual(west.length, 1);
-  cannot(flood(start, { kindle: 1, gale: 1 }), west, 'west brazier without Rime');
-  cannot(flood(start, { kindle: 1, rime: 1 }), west, 'west brazier without Gale');
+  cannot(atMost(start, { kindle: 1, gale: 1 }), west, 'west brazier without Rime');
+  cannot(atMost(start, { kindle: 1, rime: 1 }), west, 'west brazier without Gale');
 });
 
 // The floods above are a model. This is the check that the model tells the truth: every crossing it allows, on
@@ -317,7 +326,7 @@ test('every wind-wheel can be set turning by a real gust of Gale', () => {
 // tile, real bolts are fired at it along every lane that could possibly touch it. None may light it.
 function kindleMustNotReach(id, can, pick, label) {
   const start = workshop(id);
-  const seen = flood(start, can);
+  const seen = atMost(start, can);
   const targets = G.world.ents.filter((e) => e.type === 'brazier' && !e.lit && pick(e));
   assert.ok(targets.length > 0, id + ': nothing to guard (' + label + ')');
   const p = G.player;
