@@ -6,7 +6,7 @@
 
   const TABS = ['Satchel', 'Map', 'Annals', 'Bestiary', 'Options'];
   const T = { SATCHEL: 0, MAP: 1, ANNALS: 2, BEASTS: 3, OPTIONS: 4 };
-  const OPTIONS = ['Music', 'Sound', 'Flash and shake', 'Fullscreen', 'Save and return to title'];
+  const OPTIONS = ['Music', 'Sound', 'Language', 'Flash and shake', 'Fullscreen', 'Save and return to title'];
   const PX = 14;
   const PY = 8;
   const PW = 292;
@@ -234,6 +234,9 @@
         const kind = menu.sel === 0 ? 'music' : 'sfx';
         G.audio.setVolume(kind, U.clamp(Math.round((G.audio.getVolume(kind) + dx * 0.1) * 10) / 10, 0, 1));
         sfx('ui_move');
+      } else if (dx && menu.tab === T.OPTIONS && menu.sel === 2) {
+        G.i18n.toggle();
+        sfx('ui_move');
       } else if (dx) menu.setTab(dx);
       if (inp.pressed('act')) {
         if (menu.tab === T.SATCHEL) {
@@ -244,11 +247,14 @@
           } else sfx('ui_error');
         } else if (menu.tab === T.OPTIONS) {
           if (menu.sel === 2) {
+            G.i18n.toggle();
+            sfx('ui_ok');
+          } else if (menu.sel === 3) {
             G.opts.calm = !G.opts.calm;
             G.saveOpts();
             sfx('ui_ok');
-          } else if (menu.sel === 3) G.main.toggleFullscreen();
-          else if (menu.sel === 4) {
+          } else if (menu.sel === 4) G.main.toggleFullscreen();
+          else if (menu.sel === 5) {
             if (!G.game.save(true) && !menu.unsaved) {
               // say so once; a second press leaves anyway
               menu.unsaved = true;
@@ -390,7 +396,8 @@
               ctx.fillStyle = G.hex(k < Math.round(v * 10) ? (on ? 'au3' : 'au1') : 'ink2');
               ctx.fillRect(x0 + 62 + k * 6, yy + 1, 4, 6);
             }
-          } else if (i === 2) G.text(ctx, G.opts.calm ? 'gentle' : 'full', x0 + 121, yy, { align: 'right', color: on ? 'au3' : 'au1' });
+          } else if (i === 2) G.text(ctx, G.i18n.name, x0 + 121, yy, { align: 'right', color: on ? 'au3' : 'au1' });
+          else if (i === 3) G.text(ctx, G.opts.calm ? 'gentle' : 'full', x0 + 121, yy, { align: 'right', color: on ? 'au3' : 'au1' });
         });
         const cx = x0 + 136;
         G.text(ctx, 'Controls', cx, y0, { color: 'au3' });

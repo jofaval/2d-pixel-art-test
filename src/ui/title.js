@@ -187,7 +187,7 @@
     enter() {
       this.t = 0;
       this.mode = 'menu';
-      this.items = G.game.hasSave() ? ['Continue', 'New Game', 'Music Room'] : ['New Game', 'Music Room'];
+      this.items = G.game.hasSave() ? ['Continue', 'New Game', 'Music Room', 'Language'] : ['New Game', 'Music Room', 'Language'];
       this.sel = 0;
       music('title');
       if (G.audio && G.audio.ambience) G.audio.ambience(null);
@@ -218,6 +218,9 @@
           } else if (it === 'Music Room') {
             this.mode = 'music';
             this.track = 0;
+          } else if (it === 'Language') {
+            G.i18n.toggle();
+            sfx('ui_ok');
           }
         }
       } else if (this.mode === 'confirm') {
@@ -275,8 +278,12 @@
         const y = 104;
         this.items.forEach((it, i) => {
           const on = i === this.sel && this.mode === 'menu';
-          if (on) G.text(ctx, '\u25b6', x - 9 + (G.frame % 40 < 20 ? 0 : 1), y + i * 13, { color: 'au3', outline: 'ink' });
-          G.text(ctx, it, x, y + i * 13, { color: on ? 'white' : 'st3', outline: 'ink' });
+          const label = it === 'Language' ? G.t('Language') + ': ' + G.i18n.name : it;
+          const right = it === 'Language';
+          const labelX = right ? G.W - 8 : x;
+          const left = right ? labelX - G.font.measure(label) : x;
+          if (on) G.text(ctx, '\u25b6', left - 9 + (G.frame % 40 < 20 ? 0 : 1), y + i * 13, { color: 'au3', outline: 'ink' });
+          G.text(ctx, label, labelX, y + i * 13, { align: right ? 'right' : undefined, color: on ? 'white' : 'st3', outline: 'ink' });
         });
         G.text(ctx, G.input.label('act') + ' select' + (G.input.device === 'keys' ? '    M mute    F fullscreen' : ''), G.W - 6, G.H - 11, { align: 'right', color: 'st2' });
         G.text(ctx, 'v' + G.VERSION, 6, G.H - 11, { color: 'st1' });

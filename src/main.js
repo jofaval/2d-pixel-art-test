@@ -112,7 +112,7 @@
       G.input.update();
       if (G.input.pressed('mute') && G.audio && G.audio.toggleMute) {
         const muted = G.audio.toggleMute();
-        if (G.toast) G.toast(muted ? 'Sound off' : 'Sound on');
+        if (G.toast) G.toast(muted ? G.t('Sound off') : G.t('Sound on'));
       }
       if (G.input.pressed('full')) main.toggleFullscreen();
       if (G.touch) G.touch.update();
