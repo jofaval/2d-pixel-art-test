@@ -24,10 +24,14 @@ A full playthrough takes roughly 45–60 minutes. The game saves whenever you re
 | Cast the readied glyph | `X` / `K` | X |
 | Roll (brief invulnerability) | `C` / `L` / `Shift` | B |
 | Change glyph | `Q` `E` or `1`–`4` | Y / bumpers |
-| Satchel, annals, bestiary, options | `Esc` / `P`, `I` | Start / Select |
+| Satchel, map, annals, bestiary, options | `Esc` / `P`, `I` | Start / Select |
 | Mute · fullscreen | `M` · `F` | |
 
-Three quick blade strokes chain into a heavier third. Landing blows refills Lumen, the light that glyphs spend.
+Three quick blade strokes chain into a heavier third. Every blow you land restores a little Lumen, the light that glyphs spend.
+
+**On a phone or tablet** a thumb pad and four buttons appear the first time you touch the screen (and step aside again if you pick up a keyboard or gamepad). Tap the picture to turn the page in conversations. Landscape gives the larger view.
+
+![Playing on a phone](docs/screenshots/touch.png)
 
 ## The story
 
@@ -54,10 +58,14 @@ The whole game is one night: dusk in the village, moonlight in Mossgate Woods, t
 - **Combat with weight**: a three-stroke combo, a dodge roll, hit-stop, knockback, screen shake, thirteen kinds of enemy with distinct habits (shield-bearing Hollows that must be baited, lurking Bogjaws, flame-proof Cinderlings…) and **four bosses**, each built around the glyph you have just learned.
 - **Three dungeons** of braziers, brambles, pressure plates, locked doors, frozen crossings and chasms — with progression that is verified by automated tests.
 - **A village that lives through the night**: a dozen characters whose words change with every act, shops, a cat named Soot, and sixteen fragments of Aurel history to piece together in the journal.
+- **A journal worth opening**: satchel, annals, a bestiary, and Maren's hand-lettered map of the valley, on which the dark visibly lifts as each great lamp is relit and which keeps count of the waylamps, annals and chests each place still holds.
 - **Dynamic lighting**: every lamp, brazier, spell and firefly is a real light on a dithered lightmap; lighting a waylamp visibly pushes the dark back.
-- **An original soundtrack** of twelve pieces (about eighteen minutes) built on one leitmotif — the lullaby — plus some sixty sound effects and seven ambience beds, all generated live with the Web Audio API. There is a Music Room on the title screen.
+- **An original soundtrack** of twelve pieces (about nineteen minutes) built on one leitmotif — the lullaby — plus fifty-eight sound effects, five fanfares and seven ambience beds, all generated live with the Web Audio API. There is a Music Room on the title screen.
+- **Comfort**: separate music and sound volumes, a "gentle" setting that softens screen flashes and shake, keyboard, gamepad and touch.
 
-![The fourth word](docs/screenshots/dawn.png)
+| | |
+| --- | --- |
+| ![The map of Vael](docs/screenshots/map.png) | ![The fourth word](docs/screenshots/dawn.png) |
 
 ### Soundtrack
 
@@ -112,8 +120,8 @@ Open `tools/gallery.html` to browse every sprite, prop, mural and the palette.
 ```
 index.html            the page: one canvas, a list of script tags
 src/
-  boot.js util.js palette.js gfx.js font.js input.js main.js   core
-  art/                sprites, props, terrain painter, murals   (all art is code)
+  boot.js util.js palette.js gfx.js font.js input.js touch.js main.js   core
+  art/                sprites, props, terrain painter, murals, the map   (all art is code)
   audio/              synth engine, sound effects, the score    (all sound is code)
   world/              map loader, collision, rendering; the maps as text
   game/               player, glyphs, enemies, bosses, objects, particles, lighting, weather
@@ -123,7 +131,7 @@ tests/                Node test suite (no dependencies)
 tools/                static server and the art gallery
 ```
 
-Plain ES2020 in classic `<script>` tags: no modules, no bundler, no framework. The internal resolution is 320×180, scaled by whole numbers; the simulation runs at a fixed 60 Hz.
+Plain ES2020 in classic `<script>` tags: no modules, no bundler, no framework. The internal resolution is 320×180, scaled by a whole number of device pixels so it stays crisp on any screen; the simulation runs at a fixed 60 Hz. It has been run in Chrome, Firefox and WebKit (Safari's engine).
 
 ### Tests
 
@@ -133,7 +141,7 @@ npm test
 
 The suite runs the real game headlessly under Node with a do-nothing canvas:
 
-- **Maps** — every map is well-formed, every exit is paired, every arrival point is standable, every annal is placed exactly once, and the typeface can draw every character the script uses.
+- **Maps** — every map is well-formed, every exit is paired, every arrival point is standable, every annal is placed exactly once, the journal's counts can all be completed, and the typeface can draw every character the script uses.
 - **Reachability** — flood-fills each map on the real collision data with and without each glyph, proving the critical path exists *and* that the gates genuinely need the glyphs they are meant to need.
 - **Story** — plays the whole game from the prologue to the credits through the real scripts, puzzles and boss logic.
 - **Robustness** — a seeded "monkey" mashes the controls for 2,400 frames on every map while invariants are checked; plus death, saving, shops and menus.

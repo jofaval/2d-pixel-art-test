@@ -102,10 +102,10 @@
   };
 
   G.GLYPHS = {
-    kindle: { name: 'Kindle', cost: 2, desc: 'The first word every lamplighter learns. A bolt of living flame: lights lamps and braziers, burns away thorns.' },
-    rime: { name: 'Rime', cost: 3, desc: 'The word for stillness. A wave of frost: freezes foes where they stand, turns water to ice, smothers flame.' },
-    gale: { name: 'Gale', cost: 2, desc: 'The word for breath. Step with the wind across open air and water; sets old wind-wheels turning.' },
-    dawn: { name: 'Dawn', cost: 5, desc: 'The word the Aurel never learned: light given away. A radiance that unmakes the Gloam.' },
+    kindle: { name: 'Kindle', cost: 2, desc: 'The first word. A bolt of flame: lights lamps and braziers, burns away thorns.' },
+    rime: { name: 'Rime', cost: 3, desc: 'The word for stillness. Frost that holds foes where they stand and turns water to ice.' },
+    gale: { name: 'Gale', cost: 2, desc: 'The word for breath. Step with the wind across pits and water; turns old wind-wheels.' },
+    dawn: { name: 'Dawn', cost: 5, desc: 'The word the Aurel never learned: light, given away. It unmakes the Gloam.' },
   };
   G.GLYPH_ORDER = ['kindle', 'rime', 'gale', 'dawn'];
   G.hasGlyph = (g) => G.state.glyphs.indexOf(g) >= 0;

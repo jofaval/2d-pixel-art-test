@@ -289,16 +289,18 @@
         ctx.fillRect(x0 + 1, y0 + 1, 38, 34);
         ctx.drawImage(G.spr.hero.portrait, x0 + 2, y0 + 3);
         G.text(ctx, 'Wren', x0 + 46, y0, { color: 'white' });
-        G.text(ctx, G.flag('wick') ? 'the last lamplighter' : 'apprentice lamplighter', x0 + 46, y0 + 10, { color: 'st3' });
+        G.text(ctx, G.flag('wick') ? 'the last lamplighter' : 'apprentice', x0 + 46, y0 + 10, { color: 'st3' });
         for (let i = 0; i < st.hearts; i++) ctx.drawImage(G.spr.ui.heart[U.clamp(st.hp - i * 2, 0, 2)], x0 + 46 + i * 10, y0 + 23);
         let y = y0 + 44;
-        const row = (icon, text) => {
-          if (icon) ctx.drawImage(icon, x0 + 5 - (icon.width >> 1) + 4, y - 1 + ((9 - icon.height) >> 1));
+        // `crop` picks the drawn part out of a sprite whose canvas is mostly empty space.
+        const row = (icon, text, crop) => {
+          const [sx, sy, sw, sh] = crop || [0, 0, icon ? icon.width : 0, icon ? icon.height : 0];
+          if (icon) ctx.drawImage(icon, sx, sy, sw, sh, x0 + 9 - (sw >> 1), y - 1 + ((9 - sh) >> 1), sw, sh);
           G.text(ctx, text, x0 + 18, y, { color: 'sa5' });
           y += 12;
         };
         row(G.spr.fx.coin[0], st.glints + ' glints');
-        row(G.spr.fx.sword[7], st.sword > 1 ? 'Tempered snuffer' : 'Old snuffer');
+        row(G.spr.fx.sword[7], st.sword > 1 ? 'Tempered snuffer' : 'Old snuffer', [12, 3, 12, 11]);
         if (G.flag('taper')) row(G.spr.lantern, G.flag('wick') ? 'Maren\'s lantern (Wick)' : 'Lamplighter\'s taper');
         if (st.tonics) row(G.spr.fx.tonic, 'Sunpetal tonic \u00d7' + st.tonics);
         row(null, 'Walked ' + U.fmtTime(st.time));
@@ -307,9 +309,9 @@
         G.text(ctx, 'Glyphs', gx, y0, { color: 'au3' });
         G.GLYPH_ORDER.forEach((g, i) => {
           const have = G.hasGlyph(g);
-          const yy = y0 + 12 + i * 17;
+          const yy = y0 + 13 + i * 15;
           const on = i === menu.sel;
-          if (on) G.ui.panel(ctx, gx - 3, yy - 2, 138, 18, { plain: true, fill: 'ink2' });
+          if (on) G.ui.panel(ctx, gx - 3, yy - 2, 138, 17, { plain: true, fill: 'ink2' });
           if (have) ctx.drawImage(G.spr.ui.glyph[g], gx, yy - 1);
           else G.text(ctx, '?', gx + 5, yy + 3, { color: 'st1' });
           G.text(ctx, have ? G.GLYPHS[g].name : '\u2014 \u2014 \u2014', gx + 20, yy + 3, { color: have ? (on ? 'white' : 'sa5') : 'st1' });
@@ -318,7 +320,7 @@
         });
         const g = G.GLYPH_ORDER[menu.sel];
         const desc = G.hasGlyph(g) ? G.GLYPHS[g].desc : 'A word you have not been taught.';
-        G.font.wrap(desc, 136).slice(0, 4).forEach((l, i) => G.text(ctx, l, gx - 2, y0 + 82 + i * 10, { color: 'st4' }));
+        G.font.wrap(desc, 136).slice(0, 3).forEach((l, i) => G.text(ctx, l, gx - 2, y0 + 75 + i * 10, { color: 'st4' }));
         ctx.fillStyle = G.hex('ink2');
         ctx.fillRect(PX + 6, PY + PH - 34, PW - 12, 1);
         G.text(ctx, 'Tonight', x0, PY + PH - 29, { color: 'au3' });
@@ -337,7 +339,10 @@
           const on = i === menu.sel;
           if (on) G.text(ctx, '\u25b6', x0 - 2, yy, { color: 'au3' });
           let label = known(keys[i]) ? name(keys[i]) : '\u2014 \u2014 \u2014';
-          while (G.font.measure(label) > 104) label = label.slice(0, -2);
+          if (G.font.measure(label) > 104) {
+            while (G.font.measure(label + '\u2026') > 104) label = label.slice(0, -1);
+            label = label.trimEnd() + '\u2026';
+          }
           G.text(ctx, label, x0 + 6, yy, { color: known(keys[i]) ? (on ? 'white' : 'sa5') : 'st1' });
         }
         const found = keys.filter(known).length;
@@ -349,8 +354,9 @@
         if (!known(k)) {
           G.font.wrap(annals ? 'Not yet found. The Aurel left their annals on glowing steles, and in places they did not expect to be read.' : 'Not yet met.', 150).forEach((l, i) => G.text(ctx, l, rx, y0 + i * 10, { color: 'st2' }));
         } else if (annals) {
-          G.text(ctx, G.story.LORE[k][0], rx, y0, { color: 'au3' });
-          G.font.wrap(G.story.LORE[k][1], 150).slice(0, 11).forEach((l, i) => G.text(ctx, l, rx, y0 + 14 + i * 10, { color: 'sa5' }));
+          const head = G.font.wrap(G.story.LORE[k][0], 150);
+          head.forEach((l, i) => G.text(ctx, l, rx, y0 + i * 10, { color: 'au3' }));
+          G.font.wrap(G.story.LORE[k][1], 150).slice(0, 12 - head.length).forEach((l, i) => G.text(ctx, l, rx, y0 + 4 + (head.length + i) * 10, { color: 'sa5' }));
         } else {
           const spr = beast(k);
           ctx.fillStyle = G.hex('ink0');

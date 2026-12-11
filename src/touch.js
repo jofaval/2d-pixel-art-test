@@ -30,6 +30,15 @@
     return e;
   }
 
+  // Keep receiving a finger's events after it slides off the control. Losing capture is harmless, so never fatal.
+  function capture(target, e) {
+    try {
+      if (target.setPointerCapture) target.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* the pointer is already gone */
+    }
+  }
+
   function sized(canvas, cls, parent) {
     canvas.className = cls;
     canvas.style.width = 'calc(' + canvas.width + 'px * var(--k))';
@@ -188,7 +197,7 @@
       zone.addEventListener('pointerdown', (e) => {
         if (owner !== null) return;
         owner = e.pointerId;
-        if (zone.setPointerCapture) zone.setPointerCapture(e.pointerId);
+        capture(zone, e);
         paintNub(nub, true);
         aim(e);
         e.preventDefault();
@@ -246,7 +255,7 @@
         refresh();
       };
       cluster.addEventListener('pointerdown', (e) => {
-        if (cluster.setPointerCapture) cluster.setPointerCapture(e.pointerId);
+        capture(cluster, e);
         press(e);
         e.preventDefault();
       });
