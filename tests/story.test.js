@@ -115,6 +115,116 @@ test('prologue: three lamps, the ambush, and Wick', () => {
   G.game.godMode = false;
 });
 
+// The prologue is the one stretch of the story with half-finished states in it. Each must survive being interrupted.
+function toTheAmbush() {
+  h.newGame();
+  h.skip();
+  go('hearthmere', 'j');
+  G.world.byId('h1').interact();
+  G.world.byId('h2').interact();
+  h.step(5);
+  const lamp = G.world.byId('h3');
+  G.player.place(lamp.x - 2, lamp.y + 14, 'up');
+  lamp.interact();
+  h.skip();
+  assert.ok(G.flag('ambush'));
+  return lamp;
+}
+function fall() {
+  G.state.tonics = 0;
+  G.state.hp = 1;
+  G.player.inv = 0;
+  assert.ok(G.player.hurt(1, G.player.x + 10, G.player.y));
+  h.step(165);
+  h.tap('act', 30);
+  h.step(60);
+  assert.strictEqual(G.game.mode, 'play');
+}
+const marens = () => all('npc').filter((n) => n.id === 'maren');
+
+test('prologue: falling to the gloamlings starts the ambush over; it is not waved through', () => {
+  toTheAmbush();
+  assert.strictEqual(marens().length, 1, 'Maren is outside the lamphouse, once');
+  fall();
+  assert.strictEqual(G.world.id, 'hearthmere');
+  assert.ok(!G.flag('ambush') && !G.flag('wick'), 'the gate should be quiet again');
+  assert.strictEqual(all('enemy').length, 0);
+  h.step(120);
+  assert.ok(!G.script.busy && !G.flag('wick'), 'nothing should happen until the lamp is tried again');
+  // try the gate lamp again: the ambush plays from the top, and can be won this time
+  const lamp = G.world.byId('h3');
+  G.player.place(lamp.x - 2, lamp.y + 14, 'up');
+  lamp.interact();
+  h.skip();
+  assert.strictEqual(all('enemy').filter((e) => e.group === 'ambush').length, 3);
+  G.game.godMode = true;
+  for (let i = 0; i < 400 && all('enemy').length; i++) {
+    const e = all('enemy')[0];
+    G.player.place(e.x - 14, e.y, 'right');
+    h.tap('act', 12);
+  }
+  h.step(60);
+  h.skip();
+  G.game.godMode = false;
+  assert.ok(G.flag('wick') && G.hasGlyph('kindle'));
+  assert.strictEqual(marens().length, 1, 'there should only ever be one Maren in the square');
+  assert.ok(marens()[0].fallen);
+});
+
+test('prologue: with Wick awake and the gate lamp dark, the road east stays shut and the scene survives a detour', () => {
+  toTheAmbush();
+  G.game.godMode = true;
+  for (let i = 0; i < 400 && all('enemy').length; i++) {
+    const e = all('enemy')[0];
+    G.player.place(e.x - 14, e.y, 'right');
+    h.tap('act', 12);
+  }
+  h.step(60);
+  h.skip();
+  G.game.godMode = false;
+  assert.ok(G.flag('wick') && !G.flag('gatelit'));
+  // the east gate refuses, in Wick's words
+  const gate = find((e) => e.type === 'exit' && e.spec.to === 'woods:1');
+  G.player.place(gate.x - 20, gate.y, 'right');
+  h.hold('right', 40);
+  h.skip();
+  assert.strictEqual(G.world.id, 'hearthmere', 'the east road should stay shut until the gate lamp is lit');
+  // duck into the lamphouse and come back; then close the tab and continue: the scene is still there
+  go('lamphouse', '1');
+  go('hearthmere', 'j');
+  for (const again of [false, true]) {
+    if (again) {
+      G.story.watchers.length = 0;
+      G.game.continueGame();
+      h.step(40);
+      h.skip();
+      assert.strictEqual(G.world.id, 'hearthmere');
+    }
+    assert.strictEqual(marens().length, 1);
+    assert.ok(marens()[0].fallen, 'Maren should still be lying where she fell');
+    assert.ok(all('enemy').some((e) => e.kind === 'brute' && e.held), 'the Gloam should still be standing in the gateway');
+    assert.ok(G.world.ambientOverride, 'and the square should still be dark');
+  }
+  // kindle the gate lamp: the bedside scene plays, and the road opens
+  const lamp = G.world.byId('h3');
+  G.player.place(lamp.x - 40, lamp.y - 4, 'right');
+  h.step(2);
+  cast('kindle', 60);
+  h.skip(12000);
+  assert.strictEqual(G.world.id, 'lamphouse');
+  assert.ok(G.flag('gatelit') && G.state.lamps.h3);
+  go('hearthmere', 'j');
+  assert.strictEqual(all('enemy').length, 0);
+  assert.strictEqual(marens().length, 0, 'Maren is in her bed now');
+  assert.ok(!G.world.ambientOverride);
+  const east = find((e) => e.type === 'exit' && e.spec.to === 'woods:1');
+  G.player.place(east.x - 20, east.y, 'right');
+  h.hold('right', 60);
+  h.step(40);
+  h.skip();
+  assert.strictEqual(G.world.id, 'woods', 'with the gate lamp lit the road east is open');
+});
+
 test('act one: Mossgate Woods, the Athenaeum, Rime and the Lamp of Remembering', () => {
   go('hearthmere', 'j');
   go('woods', '1');

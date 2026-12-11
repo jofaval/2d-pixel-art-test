@@ -12,7 +12,7 @@ const DIRS = ['up', 'down', 'left', 'right'];
 function endgameState() {
   h.newGame();
   h.skip();
-  for (const f of ['taper', 'wick', 'kindle', 'rime', 'gale', 'dawnGlyph', 'ward1', 'ward2', 'ward3']) G.setFlag(f);
+  for (const f of ['taper', 'wick', 'gatelit', 'kindle', 'rime', 'gale', 'ward1', 'ward2', 'ward3']) G.setFlag(f);
   Object.assign(G.state, { glyphs: ['kindle', 'rime', 'gale', 'dawn'], glyph: 'kindle', lumenMax: 10, lumen: 10, hearts: 6, hp: 12, glints: 50 });
 }
 

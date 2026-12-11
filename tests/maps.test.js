@@ -55,7 +55,7 @@ test('exits are paired with an exit on the destination map', () => {
 test('arriving through any exit leaves the hero on open ground, clear of the doorway', () => {
   h.newGame();
   h.skip();
-  for (const f of ['taper', 'wick', 'kindle', 'rime', 'gale', 'ward1', 'ward2', 'ward3']) G.setFlag(f);
+  for (const f of ['taper', 'wick', 'gatelit', 'kindle', 'rime', 'gale', 'ward1', 'ward2', 'ward3']) G.setFlag(f);
   G.game.godMode = true;
   for (const id of ids) {
     const links = new Set(spawns(id, 'exit').map((s) => s.ch));

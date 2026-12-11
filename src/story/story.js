@@ -362,8 +362,9 @@
 
     blocked(need) {
       return function* (S) {
-        if (need === 'wick') {
+        if (need === 'gatelit') {
           if (!G.flag('taper')) yield S.say(null, 'The road east is no place to go empty-handed.', { portrait: false });
+          else if (G.flag('wick')) yield S.say('Wick', 'Not THAT way! The gate-lamp, tall one. Light it first!');
           else yield S.say('Garrick', 'Not past the gate without the gate-lamp lit, Wren. Maren\'s rule, not mine.');
         } else yield S.say(null, 'Not yet.', { portrait: false });
       };
@@ -387,13 +388,48 @@
       };
     },
 
-    onMap() {},
+    // Everything the prologue needs to remember lives in flags, so that a fall, a detour indoors or a closed tab
+    // in the middle of it leaves the night where it was instead of stranding it.
+    onMap(id) {
+      story.watchers.length = 0; // they were watching things on the map that has just been left
+      if (id !== 'hearthmere') return;
+      if (G.flag('ambush') && !G.flag('wick')) G.setFlag('ambush', false); // the gate is quiet again until the lamp is tried
+      else if (G.flag('wick') && !G.flag('gatelit')) story.stageGate();
+    },
+    // Wick is awake and the gate lamp is still dark: the Gloam stands in the gateway and Maren lies where she fell.
+    stageGate() {
+      const w = G.world;
+      const lamp = w.byId('h3');
+      const brute = G.spawnEnemy('brute', 56 * 16, 19 * 16 + 14, { group: 'brute', held: true });
+      brute.auto = { x: 54 * 16, y: 19 * 16 + 14, speed: 3 };
+      const maren = w.add(G.things.npc({ id: 'maren', cx: 0, cy: 0 }, w));
+      maren.x = lamp.x + 12;
+      maren.y = lamp.y + 14;
+      story.fell(maren);
+      w.ambientOverride = [70, 64, 110];
+      if (G.weather) G.weather.set(null);
+      if (G.audio && G.audio.music) G.audio.music('boss');
+      G.toast('Face the East Gate lamp and cast Kindle with ' + G.input.label('magic') + '.');
+    },
+    fell(maren) {
+      maren.fallen = true;
+      maren.solid = false;
+      maren.prompt = null;
+      maren.draw = function (ctx) {
+        const spr = G.spr.npc.maren.blink;
+        ctx.save();
+        ctx.translate(Math.round(this.x), Math.round(this.y - 4));
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(spr, -12, -9);
+        ctx.restore();
+      };
+    },
     onLamp(lamp) {
       if (lamp.story === 'h1' || lamp.story === 'h2') {
         const both = G.state.lamps.h1 && G.state.lamps.h2;
         G.toast(both ? 'Two lit. One left: the East Gate.' : 'The lamp catches. One of three.');
       } else if (lamp.story === 'h3') {
-        if (story.onGateLamp) story.onGateLamp(lamp);
+        if (G.flag('wick') && !G.flag('gatelit')) G.script.run(story.scripts.ambush3);
       } else if (!G.flag('hint:rest')) {
         G.setFlag('hint:rest');
         G.toast('A lamp you have lit is where you wake if you fall. Rest at it to heal and save.');
@@ -486,9 +522,10 @@
     brute.auto = { x: 55 * 16, y: 19 * 16 + 14, speed: 14 };
     yield 1.6;
     yield S.say(null, 'It pours through the gate like spilled ink, and it keeps pouring.', { portrait: false });
-    const maren = G.things.npc({ id: 'maren', cx: 47, cy: 19 }, w);
-    w.add(maren);
-    yield S.walk(maren, p.x + 14, p.y - 2, 70);
+    let maren = w.find((e) => e.type === 'npc' && e.id === 'maren');
+    if (!maren) maren = w.add(G.things.npc({ id: 'maren', cx: 47, cy: 19 }, w));
+    maren.turned = false;
+    yield S.walk(maren, p.x + 14, p.y - 2, 90);
     maren.dir = 'right';
     yield S.say('Maren', 'WREN! Behind me. Now.');
     yield S.flash('au4', 0.9);
@@ -501,17 +538,7 @@
     yield S.flash('vi3', 0.7);
     sfx('hurt', { pitch: 0.7 });
     G.fx.gloam(maren.x, maren.y - 10, 24);
-    maren.fallen = true;
-    maren.solid = false;
-    maren.prompt = null;
-    maren.draw = function (ctx) {
-      const s = G.spr.npc.maren.blink;
-      ctx.save();
-      ctx.translate(Math.round(this.x), Math.round(this.y - 4));
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(s, -12, -9);
-      ctx.restore();
-    };
+    story.fell(maren);
     yield 1.0;
     yield S.say(null, 'Maren folds. Her lantern rolls across the cobbles and comes to rest against your boot.', { portrait: false });
     yield S.say(null, 'Inside the glass, something small and furious wakes up.', { portrait: false });
@@ -534,13 +561,12 @@
     yield S.say('Wick', 'The gate-lamp! That thing cannot abide a lit lamp. Go on \u2014 KINDLE it!');
     wick.speak = 0;
     G.toast('Face the East Gate lamp and cast Kindle with ' + G.input.label('magic') + '.');
-    story.onGateLamp = () => G.script.run(story.scripts.ambush3);
     brute.auto = { x: 54 * 16, y: 19 * 16 + 14, speed: 3 };
   };
 
   story.scripts.ambush3 = function* (S) {
     const w = G.world;
-    story.onGateLamp = null;
+    G.setFlag('gatelit');
     yield S.flash('au4', 1);
     yield S.shake(5);
     sfx('wardlamp');

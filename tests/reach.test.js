@@ -11,7 +11,7 @@ const TS = 16;
 function prepare(id, link) {
   h.newGame();
   h.skip();
-  for (const f of ['taper', 'wick', 'kindle', 'rime', 'gale']) G.setFlag(f);
+  for (const f of ['taper', 'wick', 'gatelit', 'kindle', 'rime', 'gale']) G.setFlag(f);
   G.script.reset();
   G.player.control = true;
   G.game.mode = 'play';
@@ -173,7 +173,7 @@ test('Solenne: all three words are needed to reach the throne', () => {
 test('every crossing the proofs rely on can really be made, with Rime on foot and with Gale in the air', () => {
   h.newGame();
   h.skip();
-  for (const f of ['intro', 'taper', 'ambush', 'wick', 'kindle', 'rime', 'gale', 'ward1', 'ward2']) G.setFlag(f);
+  for (const f of ['intro', 'taper', 'ambush', 'wick', 'gatelit', 'kindle', 'rime', 'gale', 'ward1', 'ward2']) G.setFlag(f);
   Object.assign(G.state, { glyphs: ['kindle', 'rime', 'gale'], hearts: 10, lumenMax: 10 });
   const DIRS = [[1, 0, 'right'], [-1, 0, 'left'], [0, 1, 'down'], [0, -1, 'up']];
   const p = G.player;

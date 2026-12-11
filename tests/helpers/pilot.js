@@ -270,7 +270,7 @@ function assault(pilot, e, gap, kindle) {
 }
 
 // ------------------------------------------------------------------ how each fight is fought
-const ALL = ['intro', 'taper', 'ambush', 'wick', 'kindle', 'rime', 'ward1', 'gale', 'ward2', 'ward3'];
+const ALL = ['intro', 'taper', 'ambush', 'wick', 'gatelit', 'kindle', 'rime', 'ward1', 'gale', 'ward2', 'ward3'];
 
 // Armoured duellists: stay just out of reach so that they lunge and fall short, punish, get out again.
 function duel(pilot, b) {
@@ -303,7 +303,7 @@ function gloam(pilot, b) {
 const FIGHTS = {
   // Circle under her while the bud is shut; when she blooms, go in.
   thornmother: {
-    map: 'athenaeum', enter: [24, 13], flags: 6, hearts: 3, bounds: [13 * TS + 6, 3 * TS + 8, 37 * TS - 6, 15 * TS - 2],
+    map: 'athenaeum', enter: [24, 13], flags: 7, hearts: 3, bounds: [13 * TS + 6, 3 * TS + 8, 37 * TS - 6, 15 * TS - 2],
     tactic(pilot, b, o) {
       if (pilot.seen.boss.bloom > 0.35) {
         if (pilot.step(null) !== 'ok' && G.player.state !== 'attack') return;
@@ -315,16 +315,16 @@ const FIGHTS = {
   },
   // Keep a wall at our back so that its charge ends against stone, then get under the bell.
   tollmaw: {
-    map: 'cloister', enter: [23, 13], flags: 8, hearts: 4, bounds: [12 * TS + 6, 3 * TS + 8, 36 * TS - 6, 15 * TS - 2],
+    map: 'cloister', enter: [23, 13], flags: 9, hearts: 4, bounds: [12 * TS + 6, 3 * TS + 8, 36 * TS - 6, 15 * TS - 2],
     tactic(pilot, b, o) {
       if (pilot.seen.boss.exposed > 0.3) return assault(pilot, b, 2, !o.bladeOnly);
       const cx = (pilot.bounds[0] + pilot.bounds[2]) / 2;
       pilot.step([U.clamp(G.player.x, cx - 120, cx + 120), pilot.bounds[3] - 14]);
     },
   },
-  tarn: { map: 'heights', enter: [23, 16], flags: 9, hearts: 5, bounds: [8 * TS + 6, 8 * TS + 8, 40 * TS - 6, 19 * TS - 2], tactic: duel },
+  tarn: { map: 'heights', enter: [23, 16], flags: 10, hearts: 5, bounds: [8 * TS + 6, 8 * TS + 8, 40 * TS - 6, 19 * TS - 2], tactic: duel },
   king: {
-    map: 'solenne', enter: [23, 13], flags: 10, hearts: 6, bounds: [12 * TS + 6, 3 * TS + 8, 36 * TS - 6, 15 * TS - 2], tactic: duel,
+    map: 'solenne', enter: [23, 13], flags: 11, hearts: 6, bounds: [12 * TS + 6, 3 * TS + 8, 36 * TS - 6, 15 * TS - 2], tactic: duel,
     // the veil before the throne room is parted by two braziers, which the story test covers
     prepare() {
       for (const b of G.world.ents.filter((e) => e.type === 'brazier' && e.group === 'a')) b.onHit({ kind: 'kindle' });

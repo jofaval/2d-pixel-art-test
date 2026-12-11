@@ -59,7 +59,7 @@
     ],
     things: {
       1: { t: 'exit', to: 'shore:1' },
-      2: { t: 'exit', to: 'woods:1', need: 'wick', on: 'p' },
+      2: { t: 'exit', to: 'woods:1', need: 'gatelit', on: 'p' },
       3: { t: 'exit', to: 'heights:1', on: '=' },
       8: { t: 'aqueduct', k: 'aqueduct' },
       A: { t: 'house', k: 'houseRed', knock: 'tam' },
