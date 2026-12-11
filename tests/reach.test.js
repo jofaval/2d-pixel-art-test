@@ -23,11 +23,15 @@ const stand = (cx, cy) => cx >= 0 && cy >= 0 && cx < G.world.w && cy < G.world.h
 const airy = (cx, cy) => cx >= 0 && cy >= 0 && cx < G.world.w && cy < G.world.h && !G.world.blocked(cx * TS + 3, cy * TS + 4, 10, 8, null, 'fly');
 const klass = (cx, cy) => G.world.walk[cy * G.world.w + cx];
 
+const RIME_TILES = 5;
+const GALE_TILES = 3;
+
 // can: { kindle, rime, gale }. Brambles need Kindle; Rime bridges up to five tiles of water in a line;
-// Gale clears up to four tiles of pit or water.
-function flood(start, can) {
+// Gale clears up to three tiles of pit or water. (Both figures are checked against the real thing below.)
+// `shut` is an optional set of tiles to treat as walls.
+function flood(start, can, shut) {
   const brambles = new Set(G.world.ents.filter((e) => e.type === 'bramble').map((e) => Math.floor(e.x / TS) + ',' + Math.floor((e.y - 6) / TS)));
-  const ok = (x, y) => stand(x, y) && (can.kindle || !brambles.has(x + ',' + y));
+  const ok = (x, y) => stand(x, y) && !(shut && shut.has(x + ',' + y)) && (can.kindle || !brambles.has(x + ',' + y));
   const seen = new Set([start.join(',')]);
   const queue = [start];
   const visit = (x, y) => {
@@ -42,13 +46,13 @@ function flood(start, can) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       visit(x + dx, y + dy);
       if (can.rime) {
-        for (let k = 1; k <= 5; k++) {
+        for (let k = 1; k <= RIME_TILES; k++) {
           if (!airy(x + dx * k, y + dy * k) || klass(x + dx * k, y + dy * k) !== 2) break;
           if (ok(x + dx * (k + 1), y + dy * (k + 1))) visit(x + dx * (k + 1), y + dy * (k + 1));
         }
       }
       if (can.gale) {
-        for (let k = 1; k <= 4; k++) {
+        for (let k = 1; k <= GALE_TILES; k++) {
           const c = airy(x + dx * k, y + dy * k) ? klass(x + dx * k, y + dy * k) : 1;
           if (c !== 2 && c !== 3) break;
           if (ok(x + dx * (k + 1), y + dy * (k + 1))) visit(x + dx * (k + 1), y + dy * (k + 1));
@@ -162,4 +166,144 @@ test('Solenne: all three words are needed to reach the throne', () => {
   assert.strictEqual(west.length, 1);
   cannot(flood(start, { kindle: 1, gale: 1 }), west, 'west brazier without Rime');
   cannot(flood(start, { kindle: 1, rime: 1 }), west, 'west brazier without Gale');
+});
+
+// The floods above are a model. This is the check that the model tells the truth: every crossing it allows, on
+// every map, is made here by the hero in person: cast the glyph, then walk the ice or ride the wind.
+test('every crossing the proofs rely on can really be made, with Rime on foot and with Gale in the air', () => {
+  h.newGame();
+  h.skip();
+  for (const f of ['intro', 'taper', 'ambush', 'wick', 'kindle', 'rime', 'gale', 'ward1', 'ward2']) G.setFlag(f);
+  Object.assign(G.state, { glyphs: ['kindle', 'rime', 'gale'], hearts: 10, lumenMax: 10 });
+  const DIRS = [[1, 0, 'right'], [-1, 0, 'left'], [0, 1, 'down'], [0, -1, 'up']];
+  const p = G.player;
+  let made = 0;
+  for (const id of Object.keys(G.maps)) {
+    G.script.reset();
+    G.world.load(id, { link: '1' });
+    const edges = [];
+    for (let y = 0; y < G.world.h; y++) {
+      for (let x = 0; x < G.world.w; x++) {
+        if (!stand(x, y)) continue;
+        for (const [dx, dy, dir] of DIRS) {
+          for (let k = 1; k <= RIME_TILES; k++) {
+            if (!airy(x + dx * k, y + dy * k) || klass(x + dx * k, y + dy * k) !== 2) break;
+            if (stand(x + dx * (k + 1), y + dy * (k + 1))) edges.push({ glyph: 'rime', x, y, dx, dy, dir, k });
+          }
+          for (let k = 1; k <= GALE_TILES; k++) {
+            const c = airy(x + dx * k, y + dy * k) ? klass(x + dx * k, y + dy * k) : 1;
+            if (c !== 2 && c !== 3) break;
+            if (stand(x + dx * (k + 1), y + dy * (k + 1))) edges.push({ glyph: 'gale', x, y, dx, dy, dir, k });
+          }
+        }
+      }
+    }
+    // this is a test of ground and glyphs; whatever lives here would only get in the way
+    for (const e of G.world.ents) if (e.type === 'enemy' || e.type === 'zone') e.dead = true;
+    h.step(2);
+    for (const e of edges) {
+      const label = id + ': ' + e.glyph + ' over ' + e.k + ' from ' + e.x + ',' + e.y + ' going ' + e.dir;
+      const beyond = () => (Math.floor(p.x / TS) - e.x) * e.dx + (Math.floor((p.y - 3) / TS) - e.y) * e.dy >= e.k + 1;
+      G.world.ice.fill(0);
+      G.script.reset();
+      G.game.mode = 'play';
+      p.control = true;
+      p.place(e.x * TS + 8, e.y * TS + 11, e.dir);
+      p.castCd = 0;
+      G.state.hp = 20;
+      G.state.lumen = 10;
+      G.state.glyph = e.glyph;
+      h.step(1);
+      G.input.tap('magic');
+      if (e.glyph === 'rime') {
+        h.step(36);
+        G.input.sim(e.dir, true);
+        for (let f = 0; f < 150 && !beyond(); f++) h.step(1);
+        G.input.sim(e.dir, false);
+      } else h.step(30);
+      assert.ok(beyond(), label + ' fell short at ' + (p.x / TS).toFixed(1) + ',' + (p.y / TS).toFixed(1));
+      assert.strictEqual(G.state.hp, 20, label + ' cost health');
+      h.step(2);
+      made++;
+    }
+  }
+  assert.ok(made > 500, 'expected hundreds of crossings, made ' + made);
+});
+
+// Mechanisms, worked for real from somewhere the hero can actually stand at that point in the night.
+function workshop(id) {
+  const start = prepare(id, '1');
+  Object.assign(G.state, { glyphs: ['kindle', 'rime', 'gale'], hearts: 10, hp: 20, lumenMax: 10 });
+  for (const e of G.world.ents) if (e.type === 'enemy' || e.type === 'zone') e.dead = true;
+  h.step(2);
+  return start;
+}
+function tryCast(glyph, cx, cy, dir, frames) {
+  const p = G.player;
+  G.script.reset();
+  G.game.mode = 'play';
+  p.control = true;
+  p.place(cx * TS + 8, cy * TS + 11, dir);
+  p.castCd = 0;
+  G.state.lumen = 10;
+  G.state.glyph = glyph;
+  h.step(1);
+  G.input.tap('magic');
+  h.step(frames);
+}
+
+test('every brazier and bramble that bars the way can be reached by a real bolt of Kindle', () => {
+  const FACING = [[1, 0, 'left'], [-1, 0, 'right'], [0, 1, 'up'], [0, -1, 'down']];
+  let worked = 0;
+  for (const [id, can] of [['woods', { kindle: 1 }], ['athenaeum', { kindle: 1, rime: 1 }], ['solenne', { kindle: 1, rime: 1, gale: 1 }]]) {
+    const start = workshop(id);
+    // brambles first, as the hero must; and each one from a place that can be reached while it still stands
+    const targets = G.world.ents.filter((e) => e.type === 'bramble').concat(G.world.ents.filter((e) => e.type === 'brazier' && !e.lit));
+    assert.ok(targets.length > 0, id + ' should have something to set fire to');
+    for (const t of targets) {
+      const tx = Math.floor(t.x / TS);
+      const ty = Math.floor((t.y - 6) / TS);
+      const seen = flood(start, can, t.type === 'bramble' ? new Set([tx + ',' + ty]) : null);
+      let from = null;
+      for (const [dx, dy, dir] of FACING) {
+        for (let k = 1; k <= 8 && !from; k++) {
+          if (!seen.has(tx + dx * k + ',' + (ty + dy * k))) continue;
+          tryCast('kindle', tx + dx * k, ty + dy * k, dir, 70);
+          if (t.lit || t.burning || t.dead) from = [tx + dx * k, ty + dy * k];
+        }
+      }
+      assert.ok(from, id + ': no standing place from which Kindle reaches the ' + t.type + ' at ' + tx + ',' + ty);
+      worked++;
+    }
+  }
+  assert.ok(worked >= 8, 'expected a good handful of braziers and brambles, found ' + worked);
+});
+
+test('every wind-wheel can be set turning by a real gust of Gale', () => {
+  let worked = 0;
+  for (const id of ['cloister', 'heights']) {
+    const seen = flood(workshop(id), { kindle: 1, rime: 1, gale: 1 });
+    const wheels = G.world.ents.filter((e) => e.type === 'wheel');
+    assert.ok(wheels.length > 0, id + ' should have wind-wheels');
+    for (const w of wheels) {
+      const wx = Math.floor(w.x / TS);
+      const wy = Math.floor((w.y - 6) / TS);
+      let from = null;
+      for (let cy = wy - 1; cy <= wy + 2 && !from; cy++) {
+        for (let cx = wx - 5; cx <= wx + 5 && !from; cx++) {
+          if (!seen.has(cx + ',' + cy)) continue;
+          for (const dir of ['left', 'right', 'up', 'down']) {
+            tryCast('gale', cx, cy, dir, 30);
+            if (w.on) {
+              from = [cx, cy, dir];
+              break;
+            }
+          }
+        }
+      }
+      assert.ok(from, id + ': no standing place from which Gale turns the wheel at ' + wx + ',' + wy);
+      worked++;
+    }
+  }
+  assert.ok(worked >= 4, 'expected several wheels, found ' + worked);
 });

@@ -442,7 +442,13 @@
       const v = U.dirVec[this.dir];
       if (g === 'gale') {
         if (!this.startDash()) {
-          sfx('no_lumen');
+          // Not a lack of Lumen: say what is actually wrong, but not over and over.
+          sfx('ui_error', { vol: 0.7 });
+          G.fx.dust(this.x + v[0] * 8, this.y + v[1] * 6, 4);
+          if (this.t - (this.galeHintAt || -99) > 8) {
+            this.galeHintAt = this.t;
+            G.toast('The wind finds nowhere to set you down that way.');
+          }
           return;
         }
       } else if (g === 'kindle') {
@@ -504,19 +510,35 @@
     },
 
     // Gale: ride the wind in a straight line, over pits and water, to the furthest safe footing.
+    // The wind is forgiving about where it is called from: if there is no footing dead ahead, it will take a
+    // lane up to a few pixels to either side, so a narrow ledge does not have to be lined up to the pixel.
     startDash() {
       const world = G.world;
       const v = U.dirVec[this.dir];
       const b = this.box;
       let best = 0;
-      for (let d = 4; d <= 76; d += 2) {
-        const nx = this.x + v[0] * d;
-        const ny = this.y + v[1] * d;
-        if (world.blocked(nx + b[0], ny + b[1], b[2], b[3], this, 'fly')) break;
-        if (!world.blocked(nx + b[0], ny + b[1], b[2], b[3], this, 'ground') && world.walkAt(nx, ny - 2) === 0) best = d;
+      let sx = this.x;
+      let sy = this.y;
+      for (const side of [0, -2, 2, -4, 4, -6, 6]) {
+        const ox = this.x + (v[1] ? side : 0);
+        const oy = this.y + (v[0] ? side : 0);
+        if (side && world.blocked(ox + b[0], oy + b[1], b[2], b[3], this, 'fly')) continue;
+        let reach = 0;
+        for (let d = 4; d <= 76; d += 2) {
+          const nx = ox + v[0] * d;
+          const ny = oy + v[1] * d;
+          if (world.blocked(nx + b[0], ny + b[1], b[2], b[3], this, 'fly')) break;
+          if (!world.blocked(nx + b[0], ny + b[1], b[2], b[3], this, 'ground') && world.walkAt(nx, ny - 2) === 0) reach = d;
+        }
+        if (reach >= 14) {
+          best = reach;
+          sx = ox;
+          sy = oy;
+          break;
+        }
       }
       if (best < 14) return false;
-      this.dash = { x0: this.x, y0: this.y, x1: this.x + v[0] * best, y1: this.y + v[1] * best, t: 0, dur: 0.1 + best / 520, seen: new Set() };
+      this.dash = { x0: this.x, y0: this.y, x1: sx + v[0] * best, y1: sy + v[1] * best, t: 0, dur: 0.1 + best / 520, seen: new Set() };
       this.state = 'dash';
       this.inv = Math.max(this.inv, this.dash.dur + 0.25);
       sfx('gale');
