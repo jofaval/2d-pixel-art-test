@@ -4,8 +4,9 @@
   const U = G.U;
   const sfx = (id, o) => G.audio && G.audio.sfx && G.audio.sfx(id, o);
 
-  const TABS = ['Satchel', 'Annals', 'Bestiary', 'Options'];
-  const OPTIONS = ['Music', 'Sound', 'Fullscreen', 'Save and return to title'];
+  const TABS = ['Satchel', 'Map', 'Annals', 'Bestiary', 'Options'];
+  const T = { SATCHEL: 0, MAP: 1, ANNALS: 2, BEASTS: 3, OPTIONS: 4 };
+  const OPTIONS = ['Music', 'Sound', 'Flash and shake', 'Fullscreen', 'Save and return to title'];
   const PX = 14;
   const PY = 8;
   const PW = 292;
@@ -30,6 +31,155 @@
     }
   }
 
+  // ---------------------------------------------------------------- the map of Vael
+  const placeOf = (mapId) => Math.max(0, G.vale.PLACES.findIndex((p) => p.maps.indexOf(mapId) >= 0));
+
+  // What there is to find in a map, read straight from its definition.
+  const censusCache = {};
+  function census(mapId) {
+    if (!censusCache[mapId]) {
+      const spawns = G.world.parse(G.maps[mapId]).spawns;
+      const key = (s) => mapId + '@' + (s.id || s.cx + ',' + s.cy);
+      censusCache[mapId] = {
+        lamps: spawns.filter((s) => s.t === 'lamp').map((s) => (s.lit ? null : s.id || key(s))),
+        annals: spawns.filter((s) => s.lore).map((s) => s.lore),
+        chests: spawns.filter((s) => s.t === 'chest').map((s) => 'chest:' + key(s)),
+      };
+    }
+    return censusCache[mapId];
+  }
+
+  function tally(place) {
+    const st = G.state;
+    const out = { lamps: [0, 0], annals: [0, 0], chests: [0, 0] };
+    for (const id of place.maps) {
+      const c = census(id);
+      for (const k of c.lamps) {
+        out.lamps[1]++;
+        if (k === null || st.lamps[k]) out.lamps[0]++;
+      }
+      for (const k of c.annals) {
+        out.annals[1]++;
+        if (st.lore[k]) out.annals[0]++;
+      }
+      for (const k of c.chests) {
+        out.chests[1]++;
+        if (st.flags[k]) out.chests[0]++;
+      }
+    }
+    return out;
+  }
+  G.menuTally = tally;
+
+  function drawMap(ctx, mx, my) {
+    const V = G.vale;
+    const st = G.state;
+    const seen = st.seen || {};
+    const night = G.flag('ambush') && !G.flag('dawn');
+    ctx.drawImage(V.sheet, mx, my);
+
+    // The dark lies on every country whose great lamp is still cold.
+    if (night) {
+      Object.keys(V.SHADES).forEach((k, i) => {
+        if (G.flag(V.SHADES[k].until)) return;
+        ctx.globalAlpha = 0.5 + 0.05 * Math.sin(G.frame * 0.03 + i * 1.7);
+        ctx.drawImage(V.shade(k), mx, my);
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (G.flag('dawn')) {
+      // Morning: every window in the city is lit.
+      ctx.fillStyle = G.hex('au4');
+      for (const [dx, dy, w, h] of [[-6, -5, 1, 2], [6, -5, 1, 2], [0, -7, 1, 2], [-3, -2, 1, 2], [3, -2, 1, 2], [-1, -2, 3, 3]]) ctx.fillRect(mx + 80 + dx, my + 20 + dy, w, h);
+      // And the sun stands behind it.
+      ctx.fillStyle = G.hex('au2');
+      const reach = 15 + (Math.floor(G.frame / 24) % 2);
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI * (1.08 + (i * 0.84) / 6);
+        for (let r = reach; r < reach + 3; r++) ctx.fillRect(Math.round(mx + 80 + Math.cos(a) * r * 1.25), Math.round(my + 13 + Math.sin(a) * r * 0.62), 1, 1);
+      }
+    }
+
+    // The three Wardlamps.
+    for (const pl of V.PLACES) {
+      if (!pl.lamp) continue;
+      const x = mx + pl.lamp[0];
+      const y = my + pl.lamp[1];
+      if (G.flag(pl.ward)) {
+        ctx.globalAlpha = 0.22 + 0.05 * Math.sin(G.frame * 0.1 + x);
+        ctx.fillStyle = G.hex('au4');
+        ctx.fillRect(x - 5, y - 8, 11, 9);
+        ctx.fillRect(x - 3, y - 10, 7, 13);
+        ctx.globalAlpha = 1;
+        const f = G.spr.flame.s;
+        ctx.drawImage(f[(Math.floor(G.frame / 6) + x) % f.length], x - 2, y - 8);
+      } else if (night) {
+        ctx.fillStyle = G.hex('ink1');
+        ctx.fillRect(x - 1, y - 6, 3, 4);
+        ctx.fillRect(x, y - 2, 1, 3);
+        ctx.fillStyle = G.hex('st1');
+        ctx.fillRect(x, y - 5, 1, 2);
+      }
+    }
+
+    // You are here.
+    const here = V.PLACES[placeOf(G.world.id)];
+    const bob = Math.round(Math.sin(G.frame * 0.09) * 1.5);
+    const flame = G.flag('dawn') ? G.spr.wickDim : G.spr.wick;
+    const guide = G.flag('wick') ? flame[Math.floor(G.frame / 8) % flame.length] : G.spr.lantern;
+    const gx = mx + here.at[0] - 4;
+    const gy = my + here.at[1] - 20 + bob;
+    const dark = G.silhouette(guide, 'ink');
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) ctx.drawImage(dark, gx + ox, gy + oy);
+    ctx.drawImage(guide, gx, gy);
+
+    // The place under the cursor.
+    const pl = V.PLACES[menu.sel];
+    const pulse = Math.floor(G.frame / 20) % 2;
+    const bx = mx + pl.at[0];
+    const by = my + pl.at[1] - 3;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const cx = bx + sx * (10 + pulse);
+      const cy = by + sy * (8 + pulse);
+      for (const [col, o] of [['ink', 1], ['au4', 0]]) {
+        ctx.fillStyle = G.hex(col);
+        ctx.fillRect(Math.min(cx, cx - sx * 3) + o, cy + o, 4, 1);
+        ctx.fillRect(cx + o, Math.min(cy, cy - sy * 3) + o, 1, 4);
+      }
+    }
+
+    // Its entry.
+    const rx = mx + V.W + 8;
+    const rw = PX + PW - 10 - rx;
+    const walked = pl.maps.some((m) => seen[m]) || pl === here;
+    let y = my + 1;
+    for (const l of G.font.wrap(G.maps[pl.maps[0]].name, rw)) {
+      G.text(ctx, l, rx, y, { color: 'au3' });
+      y += 10;
+    }
+    y += 3;
+    const body = walked ? pl.text : 'You have not walked that road tonight.';
+    for (const l of G.font.wrap(body, rw).slice(0, 7)) {
+      G.text(ctx, l, rx, y, { color: walked ? 'sa5' : 'st2' });
+      y += 10;
+    }
+    if (!walked) return;
+    const t = tally(pl);
+    const rows = [];
+    if (pl.ward) rows.push(['Wardlamp', G.flag(pl.ward) ? 'lit' : 'dark', G.flag(pl.ward)]);
+    if (t.lamps[1]) rows.push(['Waylamps', t.lamps[0] + ' of ' + t.lamps[1], t.lamps[0] === t.lamps[1]]);
+    if (t.annals[1]) rows.push(['Annals', t.annals[0] + ' of ' + t.annals[1], t.annals[0] === t.annals[1]]);
+    if (t.chests[1]) rows.push(['Chests', t.chests[0] + ' of ' + t.chests[1], t.chests[0] === t.chests[1]]);
+    let ry = PY + PH - 9 - rows.length * 10;
+    ctx.fillStyle = G.hex('ink2');
+    ctx.fillRect(rx, ry - 4, rw, 1);
+    for (const [k, v, done] of rows) {
+      G.text(ctx, k, rx, ry, { color: 'st3' });
+      G.text(ctx, v, rx + rw, ry, { align: 'right', color: done ? 'au3' : 'sa5' });
+      ry += 10;
+    }
+  }
+
   const menu = (G.menu = {
     tab: 0,
     sel: 0,
@@ -37,7 +187,7 @@
     open(tab) {
       G.game.mode = 'pause';
       menu.tab = tab || 0;
-      menu.sel = menu.tab === 0 ? Math.max(0, G.GLYPH_ORDER.indexOf(G.state.glyph)) : 0;
+      menu.sel = menu.home();
       sfx('pause');
       if (G.audio && G.audio.setMuffle) G.audio.setMuffle(true);
       G.input.clear();
@@ -49,11 +199,17 @@
       G.input.clear();
     },
     count() {
-      return [4, G.story.LORE_ORDER.length, Object.keys(G.BESTIARY).length, OPTIONS.length][menu.tab];
+      return [4, G.vale.PLACES.length, G.story.LORE_ORDER.length, Object.keys(G.BESTIARY).length, OPTIONS.length][menu.tab];
+    },
+    // Where the cursor rests when a tab is opened: the readied glyph, or the place you are standing.
+    home() {
+      if (menu.tab === T.SATCHEL) return Math.max(0, G.GLYPH_ORDER.indexOf(G.state.glyph));
+      if (menu.tab === T.MAP) return placeOf(G.world.id);
+      return 0;
     },
     setTab(d) {
       menu.tab = (menu.tab + d + TABS.length) % TABS.length;
-      menu.sel = 0;
+      menu.sel = menu.home();
       sfx('ui_move');
     },
 
@@ -71,7 +227,7 @@
         menu.sel = (menu.sel + 1) % n;
         sfx('ui_move');
       }
-      const slider = menu.tab === 3 && menu.sel < 2;
+      const slider = menu.tab === T.OPTIONS && menu.sel < 2;
       const dx = (inp.repeat('right') ? 1 : 0) - (inp.repeat('left') ? 1 : 0);
       if (dx && slider && G.audio && G.audio.setVolume) {
         const kind = menu.sel === 0 ? 'music' : 'sfx';
@@ -79,15 +235,19 @@
         sfx('ui_move');
       } else if (dx) menu.setTab(dx);
       if (inp.pressed('act')) {
-        if (menu.tab === 0) {
+        if (menu.tab === T.SATCHEL) {
           const g = G.GLYPH_ORDER[menu.sel];
           if (G.hasGlyph(g)) {
             G.state.glyph = g;
             sfx('glyph_switch');
           } else sfx('ui_error');
-        } else if (menu.tab === 3) {
-          if (menu.sel === 2) G.main.toggleFullscreen();
-          else if (menu.sel === 3) {
+        } else if (menu.tab === T.OPTIONS) {
+          if (menu.sel === 2) {
+            G.opts.calm = !G.opts.calm;
+            G.saveOpts();
+            sfx('ui_ok');
+          } else if (menu.sel === 3) G.main.toggleFullscreen();
+          else if (menu.sel === 4) {
             G.game.save(true);
             sfx('ui_ok');
             if (G.audio && G.audio.setMuffle) G.audio.setMuffle(false);
@@ -122,7 +282,7 @@
       const x0 = PX + 10;
       const y0 = PY + 26;
 
-      if (menu.tab === 0) {
+      if (menu.tab === T.SATCHEL) {
         ctx.fillStyle = G.hex('ink0');
         ctx.fillRect(x0, y0, 40, 36);
         ctx.fillStyle = G.hex('dusk');
@@ -163,10 +323,13 @@
         ctx.fillRect(PX + 6, PY + PH - 34, PW - 12, 1);
         G.text(ctx, 'Tonight', x0, PY + PH - 29, { color: 'au3' });
         G.font.wrap(G.story.objective(), PW - 24).slice(0, 2).forEach((l, i) => G.text(ctx, l, x0, PY + PH - 19 + i * 10, { color: 'sa5' }));
-      } else if (menu.tab === 1 || menu.tab === 2) {
-        const keys = menu.tab === 1 ? G.story.LORE_ORDER : Object.keys(G.BESTIARY);
-        const known = (k) => (menu.tab === 1 ? !!st.lore[k] : !!st.bestiary[k]);
-        const name = (k) => (menu.tab === 1 ? G.story.LORE[k][0] : G.BESTIARY[k][0]);
+      } else if (menu.tab === T.MAP) {
+        drawMap(ctx, x0 - 2, y0 - 2);
+      } else if (menu.tab === T.ANNALS || menu.tab === T.BEASTS) {
+        const annals = menu.tab === T.ANNALS;
+        const keys = annals ? G.story.LORE_ORDER : Object.keys(G.BESTIARY);
+        const known = (k) => (annals ? !!st.lore[k] : !!st.bestiary[k]);
+        const name = (k) => (annals ? G.story.LORE[k][0] : G.BESTIARY[k][0]);
         const rows = 12;
         const top = U.clamp(menu.sel - 5, 0, Math.max(0, keys.length - rows));
         for (let i = top; i < Math.min(keys.length, top + rows); i++) {
@@ -184,8 +347,8 @@
         const k = keys[menu.sel];
         const rx = x0 + 124;
         if (!known(k)) {
-          G.font.wrap(menu.tab === 1 ? 'Not yet found. The Aurel left their annals on glowing steles, and in places they did not expect to be read.' : 'Not yet met.', 150).forEach((l, i) => G.text(ctx, l, rx, y0 + i * 10, { color: 'st2' }));
-        } else if (menu.tab === 1) {
+          G.font.wrap(annals ? 'Not yet found. The Aurel left their annals on glowing steles, and in places they did not expect to be read.' : 'Not yet met.', 150).forEach((l, i) => G.text(ctx, l, rx, y0 + i * 10, { color: 'st2' }));
+        } else if (annals) {
           G.text(ctx, G.story.LORE[k][0], rx, y0, { color: 'au3' });
           G.font.wrap(G.story.LORE[k][1], 150).slice(0, 11).forEach((l, i) => G.text(ctx, l, rx, y0 + 14 + i * 10, { color: 'sa5' }));
         } else {
@@ -215,7 +378,7 @@
               ctx.fillStyle = G.hex(k < Math.round(v * 10) ? (on ? 'au3' : 'au1') : 'ink2');
               ctx.fillRect(x0 + 62 + k * 6, yy + 1, 4, 6);
             }
-          }
+          } else if (i === 2) G.text(ctx, G.opts.calm ? 'gentle' : 'full', x0 + 121, yy, { align: 'right', color: on ? 'au3' : 'au1' });
         });
         const cx = x0 + 136;
         G.text(ctx, 'Controls', cx, y0, { color: 'au3' });

@@ -132,6 +132,7 @@
       const P = world.parse(def);
       world.id = id;
       world.def = def;
+      if (G.state) (G.state.seen = G.state.seen || {})[id] = 1;
       world.theme = Object.assign({}, P.theme, def.themeOverride || {});
       world.w = P.w;
       world.h = P.h;
@@ -423,8 +424,10 @@
     },
 
     draw(ctx) {
-      const sx = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake * 2) : 0;
-      const sy = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake * 2) : 0;
+      // "Gentle" in the options tames screen shake and full-screen flashes.
+      const calm = G.opts && G.opts.calm ? 0.3 : 1;
+      const sx = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake * 2 * calm) : 0;
+      const sy = world.shake > 0 ? Math.round((Math.random() - 0.5) * world.shake * 2 * calm) : 0;
       const cx = Math.round(world.cam.x) + sx;
       const cy = Math.round(world.cam.y) + sy;
       world.cx = cx;
@@ -508,7 +511,7 @@
       if (G.weather) G.weather.draw(ctx, 'post');
 
       if (world.flash > 0) {
-        ctx.globalAlpha = Math.min(1, world.flash);
+        ctx.globalAlpha = Math.min(1, world.flash) * calm;
         ctx.fillStyle = G.hex(world.flashCol);
         ctx.fillRect(0, 0, G.W, G.H);
         ctx.globalAlpha = 1;

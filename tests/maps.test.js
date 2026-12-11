@@ -130,6 +130,7 @@ test('the typeface can render every character the story uses', () => {
   walk(G.story.LORE);
   walk(G.story.KNOCK);
   walk(G.BESTIARY);
+  walk(G.vale.PLACES.map((pl) => pl.text));
   for (const k of Object.keys(G.GLYPHS)) texts.push(G.GLYPHS[k].desc);
   for (const fn of Object.values(G.story.scripts)) {
     for (const m of String(fn).matchAll(/'((?:[^'\\]|\\.)*)'/g)) texts.push(JSON.parse('"' + m[1].replace(/\\'/g, "'").replace(/"/g, '\\"') + '"'));
@@ -137,4 +138,41 @@ test('the typeface can render every character the story uses', () => {
   const missing = new Set();
   for (const t of texts) for (const tok of G.font.tokens(t)) if (!G.font.has(tok.ch)) missing.add(tok.ch);
   assert.deepStrictEqual([...missing], [], 'glyphs missing from the font: ' + [...missing].join(' '));
+});
+
+test('the journal map shows every place, and its tally follows what has really been found', () => {
+  const owner = {};
+  for (const pl of G.vale.PLACES) {
+    for (const m of pl.maps) {
+      assert.ok(G.maps[m], pl.id + ' lists an unknown map ' + m);
+      assert.ok(!owner[m], m + ' is on the sheet twice');
+      owner[m] = pl.id;
+    }
+    if (pl.ward) assert.ok(G.story.scripts[pl.ward], pl.id + ': no such Wardlamp ' + pl.ward);
+  }
+  for (const id of ids) assert.ok(owner[id], id + ' is missing from the map of Vael');
+
+  h.newGame();
+  h.skip();
+  const total = (k) => G.vale.PLACES.reduce((n, pl) => n + G.menuTally(pl)[k][1], 0);
+  assert.strictEqual(total('annals'), G.story.LORE_ORDER.length);
+  for (const pl of G.vale.PLACES) assert.deepStrictEqual([G.menuTally(pl).annals[0], G.menuTally(pl).chests[0]], [0, 0], pl.id + ' should start with nothing found');
+
+  // Light, read and open everything through the objects themselves: every count must come out full.
+  for (const pl of G.vale.PLACES) {
+    for (const m of pl.maps) {
+      G.world.load(m);
+      for (const e of G.world.ents.slice()) {
+        if (e.type === 'lamp') e.ignite(true);
+        else if (e.type === 'stele') e.interact();
+        else if (e.type === 'chest') {
+          if (e.hidden) e.reveal();
+          e.interact();
+        } else continue;
+        h.skip();
+      }
+    }
+    const t = G.menuTally(pl);
+    for (const k of ['lamps', 'annals', 'chests']) assert.strictEqual(t[k][0], t[k][1], pl.id + ': ' + k + ' ' + t[k].join(' of '));
+  }
 });

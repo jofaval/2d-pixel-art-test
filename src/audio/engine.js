@@ -7,10 +7,11 @@
   // Everything is synthesized. The graph and scheduling code only ever talk to a
   // BaseAudioContext, so the exact same code runs live and inside renderOffline().
   //
-  //   voices -> strip (vol/tone/pan) -> player fade -> duck -+
-  //                  +-> reverb / tempo delay sends ---------+-> musicSum -> muffle LP -> music vol -+
-  //   sfx voices -> sfxBus -+                                                                       +-> master -> limiter -> out
-  //   ambience  -> ambBus --+-> fx vol (plus a second reverb for drips, bells, thunder) ------------+
+  //   music voice -> strip (vol, tone, pan) -+-> track fade -> duck ------+
+  //                                          +-> reverb, tempo delay -----+-> music sum -> muffle -> music vol -+
+  //   jingle voices: the same, but past the duck -------------------------+                                     |
+  //   sfx voice -> sfx bus ------+                                                                              +-> master -> limiter -> out
+  //   ambience  -> ambience bus -+-> sfx vol (with a reverb of its own for bells, drips, thunder) --------------+
 
   const STORE_KEY = 'lamplighter.audio';
   const LOOKAHEAD = 0.25;
@@ -36,12 +37,12 @@
 
   const vol = { master: 0.8, music: 0.7, sfx: 0.8 };
   const defs = { music: {}, jingle: {}, sfx: {}, ambience: {} };
-  const stats = { nodes: 0 };
+  const stats = { nodes: 0, dropped: 0 };
   const warned = {};
   const state = {
     inited: false, unlocked: false, failed: false, ctx: null, mix: null, timer: null,
     player: null, jingles: [], bed: null, bedId: null, dying: [],
-    muffled: false, hidden: false, hideTimer: null, duckUntil: 0,
+    muffled: false, hidden: false, hideTimer: null,
     sfxLast: {}, sfxLive: [], sfxExtras: []
   };
 
@@ -53,6 +54,7 @@
     if (id && id.unref) id.unref();
     return id;
   }
+
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function hz(f) { return clamp(f, 20, 18000); }
@@ -80,10 +82,18 @@
     return g;
   }
 
-  function glide(param, value, t, dur) {
+  // Interruptible fades use setTargetAtTime only: it always starts from wherever the param really
+  // is, so nothing here depends on reading AudioParam.value back in the middle of an automation
+  // (which not every browser reports).
+  function fadeTo(param, value, t, seconds) {
     param.cancelScheduledValues(t);
-    param.setValueAtTime(param.value, t);
-    param.linearRampToValueAtTime(value, t + Math.max(0.005, dur));
+    param.setTargetAtTime(value, t, Math.max(0.004, seconds / 3));
+  }
+
+  // About -26 dB when the fade time is up, then quickly down to nothing.
+  function fadeOut(param, t, seconds) {
+    fadeTo(param, 0, t, seconds);
+    param.setTargetAtTime(0, t + seconds, 0.04);
   }
 
   // ---------------------------------------------------------------- per-context kit
@@ -104,6 +114,7 @@
     this.waves = {};
     this.noises = {};
     this.voices = 0;
+    this.cap = MAX_VOICES;
   }
 
   Kit.prototype.wave = function (name) {
@@ -553,9 +564,9 @@
       shot(K, d, { t: t, w: 'triangle', f: 640, f2: 560, a: 0.002, d: 0.035, v: 0.22 * v });
       shot(K, d, { t: t, n: 'white', hp: 3000, a: 0.002, d: 0.02, v: 0.4 * v });
     },
-    h: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 7600, q: 0.9, a: 0.002, d: 0.035, v: 0.85 * v }); },
-    o: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 7200, q: 0.8, a: 0.002, d: 0.24, v: 0.65 * v }); },
-    x: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 5200, q: 1.4, a: 0.012, d: 0.05, v: 0.8 * v }); },
+    h: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 7600, q: 0.9, a: 0.002, d: 0.035, v: 1.1 * v }); },
+    o: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 7200, q: 0.8, a: 0.002, d: 0.24, v: 0.8 * v }); },
+    x: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 5200, q: 1.4, a: 0.012, d: 0.05, v: 1.0 * v }); },
     j: function (K, d, t, v) { shot(K, d, { t: t, n: 'white', bp: 6800, q: 1.8, a: 0.003, d: 0.12, v: 0.9 * v }); },
     u: function (K, d, t, v) { shot(K, d, { t: t, f: 205, f2: 132, ft: 0.07, a: 0.002, d: 0.22, v: 0.4 * v }); },
     t: function (K, d, t, v) { shot(K, d, { t: t, f: 150, f2: 96, ft: 0.07, a: 0.002, d: 0.26, v: 0.42 * v }); },
@@ -693,8 +704,8 @@
   // Fades out; tick() tears the graph down once the audio clock has passed disposeAt.
   Player.prototype.stop = function (now, fade) {
     this.stopped = true;
-    glide(this.out.gain, 0, now, fade);
-    glide(this.rev.gain, 0, now, fade);
+    fadeOut(this.out.gain, now, fade);
+    fadeOut(this.rev.gain, now, fade);
     this.disposeAt = now + fade + 0.4;
   };
 
@@ -748,7 +759,10 @@
       if (hit) hit(K, st.input, at, e.vel * (0.9 + 0.2 * K.rnd()));
       return;
     }
-    if (K.voices >= MAX_VOICES) return;
+    if (K.voices >= K.cap) {
+      stats.dropped++;
+      return;
+    }
     const p = st.patch, vel = e.vel * (0.94 + 0.12 * K.rnd()), t = at + K.rnd() * 0.004;
     if (p.fm) playFM(K, st, p, mtof(e.m), t, e.d, vel);
     else playTone(K, st, p, mtof(e.m), t, e.d, vel);
@@ -805,9 +819,9 @@
     const K = mix.kit, ctx = mix.ctx;
     let v = def.vol, pitch = 1, pan = 0;
     if (opts) {
-      if (opts.vol != null) v *= opts.vol;
-      if (opts.pitch != null) pitch = opts.pitch;
-      if (opts.pan) pan = clamp(opts.pan, -1, 1);
+      if (opts.vol >= 0) v *= Math.min(4, opts.vol);
+      if (opts.pitch > 0) pitch = clamp(+opts.pitch, 0.25, 4);
+      if (opts.pan >= -1 || opts.pan < 0) pan = clamp(+opts.pan, -1, 1);
     }
     if (def.vary) pitch *= 1 + (K.rnd() - 0.5) * def.vary;
     let out = mix.sfxBus, extra = null;
@@ -952,17 +966,15 @@
       this.revOut.gain.value = this.level;
       return;
     }
-    this.out.gain.setValueAtTime(0, now);
-    this.out.gain.linearRampToValueAtTime(this.level, now + dur);
-    this.revOut.gain.setValueAtTime(0, now);
-    this.revOut.gain.linearRampToValueAtTime(this.level, now + dur);
+    this.out.gain.setTargetAtTime(this.level, now, dur / 4);
+    this.revOut.gain.setTargetAtTime(this.level, now, dur / 4);
   };
 
   Bed.prototype.stop = function (now, fade) {
     this.dead = true;
-    glide(this.out.gain, 0, now, fade);
-    glide(this.revOut.gain, 0, now, fade);
-    this.disposeAt = now + fade + 0.3;
+    fadeOut(this.out.gain, now, fade);
+    fadeOut(this.revOut.gain, now, fade);
+    this.disposeAt = now + fade + 0.4;
   };
 
   Bed.prototype.dispose = function () {
@@ -1023,8 +1035,8 @@
     }
     state.mix = new Mixer(state.ctx, { master: A.muted || state.hidden ? 0 : vol.master, music: vol.music, sfx: vol.sfx });
     if (state.muffled) applyMuffle(state.mix, true, state.ctx.currentTime);
-    state.ctx.onstatechange = reconcile;
-    state.timer = setInterval(tick, TICK_MS);
+    state.ctx.onstatechange = guarded(reconcile);
+    state.timer = setInterval(guarded(tick), TICK_MS);
     if (state.timer && state.timer.unref) state.timer.unref();
   }
 
@@ -1062,6 +1074,37 @@
     const want = A.musicId, have = state.player ? state.player.song.id : null;
     if (want !== have) swapMusic(want, 0.4);
     if (state.bedId !== (state.bed ? state.bed.id : null)) swapBed(state.bedId);
+  }
+
+  // A new stinger cuts off one that is still sounding; the music bus stays ducked until it ends.
+  const startJingle = guarded(function (def) {
+    const mix = state.mix, now = state.ctx.currentTime;
+    while (state.jingles.length) {
+      const old = state.jingles.pop();
+      old.stop(now, 0.15);
+      state.dying.push(old);
+    }
+    const p = new Player(mix, def, now + 0.04, true);
+    p.fadeIn(now, 0);
+    p.tick(now, LOOKAHEAD);
+    state.jingles.push(p);
+    const back = Math.max(now + 0.2, now + def.seconds - 0.2);
+    [mix.duck.gain, mix.duckRev.gain].forEach(function (g) {
+      fadeTo(g, DUCK, now, 0.15);
+      g.setTargetAtTime(1, back, 0.3);
+    });
+  });
+
+  // The game loop must never die because of audio.
+  function guarded(fn) {
+    return function (a, b) {
+      try {
+        return fn(a, b);
+      } catch (e) {
+        warnOnce(e && e.message ? e.message : String(e));
+        return undefined;
+      }
+    };
   }
 
   function tick() {
@@ -1121,18 +1164,23 @@
 
   A.unlock = function () {
     if (live() || state.failed || !contextClass()) return;
-    if (!state.inited) A.init();
-    if (!state.ctx) boot();
-    if (!state.ctx) return;
-    state.unlocked = true;
-    if (state.ctx.state !== 'running' && !state.hidden) {
-      const p = state.ctx.resume();
-      if (p && p.then) p.then(reconcile, noop);
+    try {
+      if (!state.inited) A.init();
+      if (!state.ctx) boot();
+      if (!state.ctx) return;
+      state.unlocked = true;
+      if (state.ctx.state !== 'running' && !state.hidden) {
+        const p = state.ctx.resume();
+        if (p && p.then) p.then(reconcile, noop);
+      }
+      reconcile();
+    } catch (e) {
+      state.failed = true;
+      warnOnce('audio disabled: ' + e.message);
     }
-    reconcile();
   };
 
-  A.music = function (id, opts) {
+  A.music = guarded(function (id, opts) {
     if (id === undefined) id = null;
     if (id !== null && !defs.music[id]) {
       warnOnce('unknown music id: ' + id);
@@ -1141,7 +1189,7 @@
     if (id === A.musicId) return;
     A.musicId = id;
     if (live()) swapMusic(id, opts && opts.fade != null ? Math.max(0, +opts.fade || 0) : 1.2);
-  };
+  });
 
   A.stopMusic = function (fade) {
     A.music(null, { fade: fade == null ? 1.2 : fade });
@@ -1153,24 +1201,11 @@
       warnOnce('unknown jingle id: ' + id);
       return 0;
     }
-    if (live()) {
-      const mix = state.mix, now = state.ctx.currentTime;
-      const p = new Player(mix, def, now + 0.04, true);
-      p.fadeIn(now, 0);
-      p.tick(now, LOOKAHEAD);
-      state.jingles.push(p);
-      state.duckUntil = Math.max(state.duckUntil, now + def.seconds);
-      const back = Math.max(now + 0.2, state.duckUntil - 0.2);
-      [mix.duck.gain, mix.duckRev.gain].forEach(function (g) {
-        glide(g, DUCK, now, 0.12);
-        g.setValueAtTime(DUCK, back);
-        g.linearRampToValueAtTime(1, back + 0.9);
-      });
-    }
+    if (live()) startJingle(def);
     return def.seconds;
   };
 
-  A.sfx = function (id, opts) {
+  A.sfx = guarded(function (id, opts) {
     const def = defs.sfx[id];
     if (!def) {
       warnOnce('unknown sfx id: ' + id);
@@ -1186,9 +1221,9 @@
     if (n >= (def.prio > 0 ? MAX_SFX : MAX_SFX_LOW)) return;
     state.sfxLast[id] = now;
     list.push(fire(state.mix, def, now + 0.004, opts));
-  };
+  });
 
-  A.ambience = function (id) {
+  A.ambience = guarded(function (id) {
     if (id === undefined) id = null;
     if (id !== null && !defs.ambience[id]) {
       warnOnce('unknown ambience id: ' + id);
@@ -1197,7 +1232,7 @@
     if (id === state.bedId) return;
     state.bedId = id;
     if (live()) swapBed(id);
-  };
+  });
 
   A.setVolume = function (kind, v) {
     if (KINDS.indexOf(kind) < 0) {
@@ -1258,7 +1293,8 @@
     } else {
       fire(mix, def, lead, opts);
     }
-    if (ticker) {
+    if (ticker && typeof ctx.suspend === 'function') {
+      // the offline twin of the live scheduler: pause every 0.2 s of audio and schedule the next slice
       ticker.tick(0, lead + horizon);
       for (let k = 1; lead + k * step < secs + lead - 0.01; k++) {
         const t = lead + k * step;
@@ -1267,11 +1303,20 @@
           ctx.resume();
         });
       }
+    } else if (ticker) {
+      // no suspend() on this offline context: everything is scheduled up front instead
+      mix.kit.cap = Infinity;
+      ticker.tick(0, lead + secs);
     }
-    return ctx.startRendering().then(function (full) {
+    function trim(full) {
       const out = ctx.createBuffer(2, frames, sr);
-      for (let ch = 0; ch < 2; ch++) out.copyToChannel(full.getChannelData(ch).subarray(skip, skip + frames), ch);
+      for (let ch = 0; ch < 2; ch++) out.getChannelData(ch).set(full.getChannelData(ch).subarray(skip, skip + frames));
       return out;
+    }
+    const done = ctx.startRendering();
+    if (done && done.then) return done.then(trim);
+    return new Promise(function (resolve) {
+      ctx.oncomplete = function (e) { resolve(trim(e.renderedBuffer)); };
     });
   };
 

@@ -159,7 +159,7 @@ test('title screen, music room, intro and pause menu run without a hitch', () =>
   G.input.tap('pause');
   h.step(2);
   assert.strictEqual(G.game.mode, 'pause');
-  for (let tab = 0; tab < 4; tab++) {
+  for (let tab = 0; tab < 5; tab++) {
     h.draw();
     h.tap('down', 2);
     h.tap('act', 2);

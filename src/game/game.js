@@ -8,7 +8,7 @@
   G.newState = function () {
     return {
       hearts: 3, hp: 6, lumen: 0, lumenMax: 6, glints: 0, keys: {}, tonics: 0, sword: 1,
-      glyphs: [], glyph: null, flags: {}, lore: {}, lamps: {}, bestiary: {}, time: 0, deaths: 0,
+      glyphs: [], glyph: null, flags: {}, lore: {}, lamps: {}, bestiary: {}, seen: {}, time: 0, deaths: 0,
       respawn: { map: 'lamphouse', link: '@' }, at: { map: 'lamphouse', link: '@' },
     };
   };
@@ -17,6 +17,23 @@
   G.setFlag = function (k, v) {
     if (v === false) delete G.state.flags[k];
     else G.state.flags[k] = 1;
+  };
+
+  // Preferences that outlive any one save.
+  const OPTS_KEY = 'lamplighter.opts.v1';
+  G.opts = { calm: false };
+  try {
+    const raw = globalThis.localStorage && localStorage.getItem(OPTS_KEY);
+    if (raw) Object.assign(G.opts, JSON.parse(raw));
+  } catch (e) {
+    /* storage unavailable: defaults will do */
+  }
+  G.saveOpts = function () {
+    try {
+      if (globalThis.localStorage) localStorage.setItem(OPTS_KEY, JSON.stringify(G.opts));
+    } catch (e) {
+      /* storage unavailable: the choice lasts for this visit */
+    }
   };
 
   const store = {
@@ -313,7 +330,7 @@
         return;
       }
       if (game.mode === 'play' && G.input.pressed('journal')) {
-        G.menu.open(1);
+        G.menu.open(2);
         return;
       }
 

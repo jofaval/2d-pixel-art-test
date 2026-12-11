@@ -85,6 +85,9 @@
       weather.shafts = !!(theme && theme.shafts);
       weather.list = [];
       weather.bolt = 4 + Math.random() * 6;
+      weather.gustT = 3 + Math.random() * 5;
+      weather.gustAge = 9;
+      weather.gust = 0;
       const n = { leaves: 12, fireflies: 18, motes: 24, mist: 10, storm: 70, gloam: 30 }[kind] || 0;
       for (let i = 0; i < n; i++) {
         weather.list.push({ x: Math.random() * SPAN_X, y: Math.random() * SPAN_Y, vx: 0, vy: 0, ph: Math.random() * 100, k: i });
@@ -117,7 +120,7 @@
           p.vx = Math.sin(p.ph * 0.5 + p.k) * 4;
           p.vy = -2 - (p.k % 3);
         } else if (k === 'storm') {
-          p.vx = -70;
+          p.vx = -70 - weather.gust * 120;
           p.vy = 250 + (p.k % 5) * 14;
         } else if (k === 'gloam') {
           p.vx = Math.sin(p.ph * 0.8 + p.k) * 5;
@@ -127,6 +130,15 @@
         p.y = wrap(p.y + p.vy * dt - dy, SPAN_Y);
       }
       if (k === 'storm' && G.game.mode !== 'pause') {
+        // Now and then the wind leans on the rain.
+        weather.gustT -= dt;
+        if (weather.gustT <= 0) {
+          weather.gustT = 6 + Math.random() * 9;
+          weather.gustAge = 0;
+          if (G.audio && G.audio.sfx) G.audio.sfx('wind_gust', { vol: 0.7 });
+        }
+        weather.gustAge += dt;
+        weather.gust = weather.gustAge < 1.8 ? Math.sin((weather.gustAge / 1.8) * Math.PI) : 0;
         weather.bolt -= dt;
         if (weather.bolt <= 0) {
           weather.bolt = 5 + Math.random() * 9;
@@ -152,7 +164,7 @@
             const x = Math.round(p.x - PAD);
             const y = Math.round(p.y - PAD);
             ctx.fillRect(x, y, 1, 3);
-            ctx.fillRect(x - 1, y + 3, 1, 2);
+            ctx.fillRect(x - (weather.gust > 0.4 ? 2 : 1), y + 3, 1, 2);
           }
         }
         return;

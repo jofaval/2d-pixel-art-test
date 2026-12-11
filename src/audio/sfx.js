@@ -361,7 +361,7 @@
     [1500, 1250, 1000, 760].forEach(function (f, i) {
       s.tone({ f: f, f2: f * 1.5, ft: 0.04, at: i * 0.11 + s.rnd(0, 0.02), a: 0.003, d: 0.12, v: 0.11 });
     });
-    s.noise({ hp: 3200, a: 0.03, d: 0.5, v: 0.25 });
+    s.noise({ bp: 3000, q: 0.7, a: 0.03, d: 0.5, v: 0.5 });
   });
 
   // An original zig-zag climb through the D pentatonic that lands on a bright third.

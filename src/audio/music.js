@@ -19,19 +19,25 @@
   //     pp p mp mf f ff dynamics from here on (each section starts mf)
   //     %  %2  %4       repeat the previous bar / 2 bars / 4 bars
   //     $name  $name+12 insert a phrase, optionally transposed by semitones
-  //   Lead-sheet helpers, resolved against the section's "chords" line (same bar rules):
+  //   Lead-sheet helpers, resolved against the section's "chords" line (same bar rules,
+  //   e.g.  "D | Gmaj7 | Bm7 | Asus4 - A | D/F#"):
   //     1 3 5 7 8 10 .. chord degrees above the root (8 = octave, 10 = third above that);
   //                     5, 3' shift an octave down/up; 0 is the bass note of a slash chord
   //     *               the whole chord in close position inside the voice's octave window
   //                     (major-seventh chords leave the root to the bass)
-  //   The voice option "base" (e.g. 'C3') sets where degree 1 sits: the first such root at or above it.
   //   Kit voices use one letter per drum (see DRUMS in engine.js):
   //     k kick  d frame drum  s snare  r rim  h/o closed/open hat  x shaker  j tambourine
   //     u/t/l toms  b boom  c crash  w/v water drips  q wood block  g tick  z clap
   //
-  // A track is { id, title, key, meter, bpm, swing, gain, delay, voices, phrases, sections, order, loop }.
-  // Sections may set bpm / transpose and may inherit another one with like: 'A' (null drops a voice).
-  // bpm counts quarter notes, or dotted quarters in 6/8, 9/8 and 12/8.
+  // TRACK   { id, title, key, meter, bpm, swing, gain, delay: { beats, fb }, voices, phrases, sections, order, loop }
+  //         bpm counts quarter notes, or dotted quarters in 6/8, 9/8 and 12/8. swing delays every
+  //         off-beat eighth by that fraction of an eighth. gain is the loudness trim found by measurement.
+  //         loop names the section the track returns to after its last one (default: the first).
+  // VOICE   { patch | kit: true, vol, pan, rev, dly, oct, base, strum }
+  //         patch is a name from PATCHES in engine.js or { base: name, ...overrides }; rev/dly are send
+  //         levels; base (e.g. 'C3') is where degree 1 sits: the first such root at or above it.
+  // SECTION { chords, <voice>: '...', bpm, transpose, like }
+  //         like: 'A' inherits another section; give a voice null to drop it.
 
   const PATCHES = A._lib.PATCHES;
   const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -390,12 +396,12 @@
 
   // ------------------------------------------------------------------ 1. title
   track({
-    id: 'title', title: 'The Last Lamplighter', key: 'D major', meter: '3/4', bpm: 84, gain: 1.19,
+    id: 'title', title: 'The Last Lamplighter', key: 'D major', meter: '3/4', bpm: 84, gain: 1.2,
     delay: { beats: 1, fb: 0.25 },
     voices: {
       box: { patch: 'musicbox', vol: 0.9, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
       flute: { patch: 'flute', vol: 0.75, pan: -0.1, rev: 0.35, dly: 0.12 },
-      lead: { patch: 'pulse25', vol: 0.8, pan: 0.12, rev: 0.3, dly: 0.15 },
+      lead: { patch: 'pulse25', vol: 0.72, pan: 0.12, rev: 0.3, dly: 0.15 },
       strings: { patch: 'strings', vol: 0.7, pan: -0.3, rev: 0.4 },
       harp: { patch: 'harp', vol: 0.7, pan: 0.3, rev: 0.3, base: 'G2' },
       pad: { patch: 'pad', vol: 0.5, rev: 0.45, base: 'A3' },
@@ -414,8 +420,8 @@
       // the whole lullaby, in bloom; the strings already hint at Wren (bar 8)
       A: {
         chords: '$LH1 $LH2 $LH3 $LH2',
-        flute: 'mf $LULL',
-        box: 'p . | . | . | . | . | . | . | . | $L3 $L2',
+        flute: 'mp $L1+12 mf $L2+12 f $L3+12 mf $L2+12',
+        box: 'p . | . | . | . | . | . | . | . | mp $L3 $L2',
         strings: 'mp A3 - - | D4 - - | D4 - B3 | C#4 E4 A4 | A4 - F#4 | G4 - - | C#4 D4 C#4 | D4 A4 E5 | D5 - B4 | G4 - B4 | F#4 - D4 | D4 - C#4 | A3 - D4 | B3 - D4 | C#4 D4 C#4 | D4',
         harp: 'mp [1 5] [8 10] [8 5] | % | % | [1 5] [8 10] [12 10] | [1 5] [8 10] [8 5] | % | [1 5] [7 10] [7 5] | [1 5] [8 10] [12 10] | [1 5] [8 10] [8 5] | % | [0 5] [8 10] [8 5] | [1 5] [8 10] [8 10] | [1 5] [8 10] [8 5] | % | [1 5] [7 10] [7 5] | [1 5] [8 10] 12',
         pad: 'p * | * | * | * | * | * | * | * | * | * | * | * - * | * | * | * | *',
@@ -437,7 +443,7 @@
       A2: {
         bpm: 88,
         chords: '$LH3 $LH2',
-        flute: 'mf $L3 $L2',
+        flute: 'f $L3+12 mf $L2+12',
         lead: 'mp $L3 $L2',
         box: 'mp $L3 $L2',
         strings: 'mf $Wc-12 $Wd-12',
@@ -461,7 +467,7 @@
 
   // ------------------------------------------------------------------ 2. hearthmere
   track({
-    id: 'hearthmere', title: 'Hearthmere at Dusk', key: 'G major', meter: '6/8', bpm: 58, gain: 1.24,
+    id: 'hearthmere', title: 'Hearthmere at Dusk', key: 'G major', meter: '6/8', bpm: 58, gain: 1.3,
     delay: { beats: 0.667, fb: 0.2 },
     voices: {
       lead: { patch: 'flute', vol: 0.85, pan: 0.05, rev: 0.3, dly: 0.12 },
@@ -479,7 +485,7 @@
       },
       A: {
         chords: 'G | Em7 | C | G/B | Em | G/D | C D | D',
-        lead: 'mf B4 - D5 G5 - D5 | E5 - - D5 - B4 | A4 - C5 E5 - C5 | D5 - - B4 - G4 | E5 - G5 F#5 - E5 | D5 - B4 G4 - B4 | C5 - E5 D5 - B4 | A4',
+        lead: 'mf B4 - D5 G5 - D5 | E5 - - D5 - B4 | C5 - D5 E5 - G5 | D5 - - B4 - G4 | E5 - G5 F#5 - E5 | D5 - B4 G4 - B4 | C5 - E5 D5 - B4 | A4',
         lute: 'mp 1 5 8 10 8 5 | % | % | 0 5 8 10 8 5 | 1 5 8 10 8 5 | 0 8 10 12 10 8 | 1 5 8 1 5 8 | 1 5 8 10 8 5',
         bass: 'mp 1 - - 5 - - | % | % | 0 - - 0 - - | 1 - - 5 - - | 0 - - 0 - - | 1 - - 1 - - | 1 - - 5 - -',
         perc: 'p d . x r . x | d . x r x x | %2 | %2 | %2'
@@ -487,8 +493,10 @@
       A2: {
         like: 'A',
         chords: 'G | Em7 | C | G/B | Em | G/D | C D7 | G',
-        lead: 'mf B4 - D5 G5 - D5 | E5 - - D5 - B4 | A4 - C5 E5 - C5 | D5 - - B4 - G4 | E5 - G5 F#5 - E5 | D5 - B4 G4 - B4 | C5 - E5 D5 - A4 | G4',
-        fiddle: 'mp G4 B4 | G4 | E4 G4 | G4 D4 | B4 | B4 - G4 D4 - - | E4 F#4 | B3'
+        lead: 'mf B4 - D5 G5 - D5 | E5 - - D5 - B4 | C5 - D5 E5 - G5 | D5 - - B4 - G4 | E5 - G5 F#5 - E5 | D5 - B4 G4 - B4 | C5 - E5 D5 - A4 | G4',
+        fiddle: 'mp G4 B4 | G4 | E4 G4 | G4 D4 | B4 | B4 - G4 D4 - - | E4 F#4 | B3',
+        lute: 'mp 1 5 8 10 12 10 | % | % | 0 5 8 10 8 5 | 1 5 8 10 12 10 | 0 8 10 12 10 8 | 1 5 8 1 5 8 | 1 5 8 10 8 5',
+        perc: 'p d . x r . j | d . x r x x | %2 | %2 | %2'
       },
       B: {
         chords: 'C | G/B | Am7 | D | Em | C | Am7 D7 | G',
@@ -500,7 +508,8 @@
       B2: {
         like: 'B',
         fiddle: 'mp C5 E5 | D5 - C5 B4 - - | A4 C5 | F#4 | E4 - G4 B4 - G4 | E4 - G4 C5 - G4 | E4 D4 | B3',
-        chime: 'p E5 G5 | F#5 - E5 D5 - - | C5 E5 | D5 | . | . | . | . . . D5 G5 B5'
+        chime: 'p E5 G5 | F#5 - E5 D5 - - | C5 E5 | D5 | . | . | . | . . . D5 G5 B5',
+        perc: 'p d . x r . j | d x x r x x | %2 | %2 | %2'
       }
     },
     order: ['intro', 'A', 'A2', 'B', 'B2'],
@@ -509,7 +518,7 @@
 
   // ------------------------------------------------------------------ 3. woods
   track({
-    id: 'woods', title: 'Mossgate by Firefly', key: 'A dorian', meter: '4/4', bpm: 100, gain: 1.3,
+    id: 'woods', title: 'Mossgate by Firefly', key: 'A dorian', meter: '4/4', bpm: 100, swing: 0.1, gain: 1.3,
     delay: { beats: 0.75, fb: 0.35 },
     voices: {
       arp: { patch: 'glock', vol: 0.5, pan: -0.25, rev: 0.4, dly: 0.3, base: 'D4' },
@@ -544,6 +553,7 @@
         chords: 'Am7 | D | Am7 | D | G | D/F# | Am7 | Am7',
         lead: 'mp [A4 C5] [E5 F#5] E5 - | . [D5 E5] F#5 [E5 D5] | C5 [- B4] A4 - | . . [F#4 A4] D5 | [B4 D5] [G5 F#5] D5 - | . [A4 D5] F#5 [E5 D5] | E5 [- D5] C5 [B4 G4] | A4 - - .',
         alto: 'p E4 | F#4 | E4 | D4 F#4 | G4 | A4 | G4 E4 | E4 - - .',
+        arp: 'mp $TW | % | % | 1 5 7 5 10 5 [7 10] [12 10] | $TW | % | % | 1 5 7 5 10 5 [7 10] [12 10]',
         perc: 'pp . x . [x x] | . x . x | %2 | %2 | %2',
         fly: 'p . | . | . | . . . [. D6] | . | . | . | [. A6] . [. E6] .'
       },
@@ -564,7 +574,7 @@
 
   // ------------------------------------------------------------------ 4. athenaeum
   track({
-    id: 'athenaeum', title: 'The Overgrown Athenaeum', key: 'C minor', meter: '5/4', bpm: 88, gain: 1.45,
+    id: 'athenaeum', title: 'The Overgrown Athenaeum', key: 'C minor', meter: '5/4', bpm: 88, gain: 1.55,
     delay: { beats: 1.5, fb: 0.35 },
     voices: {
       pizz: { patch: 'pizz', vol: 0.75, pan: -0.2, rev: 0.35, dly: 0.25, base: 'F2' },
@@ -574,7 +584,7 @@
       drone: { patch: 'organ', vol: 0.6, rev: 0.4, base: 'G1' },
       perc: { kit: true, vol: 0.7, rev: 0.4 }
     },
-    phrases: { OST: '1 5 10 9 10 5 8 5 7 5' },
+    phrases: { OST: '1 5 10 9 10 5 8 5 7 5', OS2: '1 5 10 12 10 5 8 5 10 5' },
     sections: {
       A1: {
         chords: 'Cm7 | Cm7 | Abmaj7 | Gm7',
@@ -595,10 +605,10 @@
         chords: 'Eb | Bb | Cm7 | Abmaj7 | Fm7 | Gsus4 | G | G',
         lead: 'mf Bb4 - - Eb5 G5 | F5 - - D5 Bb4 | Eb5 - - D5 C5 | Bb4 - - C5 - | Ab4 - - C5 F5 | G5 - - F5 D5 | B4 - - D5 G5 | F5 - - D5 .',
         strings: 'p * | * | * | * | * | * | * | *',
-        pizz: 'mp $OST | % | % | % | % | % | % | %',
+        pizz: 'mp $OS2 | % | % | % | % | % | % | %',
         drone: 'pp 1+5 | 1+5 | 1+5 | 1+5 | 1+5 | 1+5 | 1+5 | -',
         bell: 'p . | . . . F5 . | . | . . . Eb5 . | . | . . . D5 . | . | G5 . . D5 .',
-        perc: 'p l . . g . | % | % | % | % | % | % | l . . g g'
+        perc: 'p l q . g . | % | % | % | % | % | % | l q . g g'
       },
       A3: {
         like: 'A2',
@@ -612,7 +622,7 @@
 
   // ------------------------------------------------------------------ 5. shore
   track({
-    id: 'shore', title: 'Glimmermere', key: 'Eb major', meter: '9/8', bpm: 50, gain: 1.5,
+    id: 'shore', title: 'Glimmermere', key: 'Eb major', meter: '9/8', bpm: 50, gain: 1.58,
     delay: { beats: 1, fb: 0.4 },
     voices: {
       harp: { patch: { base: 'harp', d: 1.5 }, vol: 0.9, pan: -0.2, rev: 0.5, dly: 0.15, base: 'Ab2' },
@@ -623,7 +633,8 @@
     },
     phrases: {
       H1: '1 5 8 9 10 12 14 - -',
-      H2: '. . 12 10 9 8 5 - -'
+      H2: '. . 12 10 9 8 5 - -',
+      H3: '1 5 8 10 - - . . .'
     },
     sections: {
       intro: {
@@ -643,7 +654,7 @@
         chords: 'Eb | Ab | Cm7 | Bb | Cm7 | Abm6 | Eb/Bb | Bb7sus4',
         box: 'p G4 - Bb4 | C5 - Bb4 | G4 F4 Eb4 | F4 | . | . | . | .',
         flute: 'mp . | . | . | . | G5 - F5 | Eb5 - Cb5 | Bb4 - Eb5 | F5',
-        harp: 'p $H1 | $H2 | $H1 | $H2 | $H1 | $H2 | $H1 | $H2',
+        harp: 'p $H3 | % | % | % | $H1 | $H2 | $H1 | $H2',
         pad: 'pp * | * | * | * | * | * | * | *',
         bass: 'pp 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1'
       },
@@ -665,9 +676,9 @@
     id: 'cloister', title: 'Cloister of the Drowned Choir', key: 'G aeolian', meter: '4/4', bpm: 63, gain: 1.48,
     delay: { beats: 1.5, fb: 0.3 },
     voices: {
-      chant: { patch: { base: 'choir', a: 0.12, r: 0.5, uni: [-7, 7], gain: 0.21 }, vol: 0.75, pan: 0.05, rev: 0.6 },
+      chant: { patch: { base: 'choir', a: 0.08, r: 0.4, uni: [-4, 4], lp: 2600, gain: 0.21 }, vol: 0.75, pan: 0.05, rev: 0.6 },
       organ: { patch: 'organ', vol: 0.8, pan: -0.25, rev: 0.5 },
-      choir: { patch: 'choir', vol: 0.5, rev: 0.6, base: 'G3' },
+      choir: { patch: 'choir', vol: 0.5, rev: 0.6, base: 'D3' },
       bell: { patch: 'bell', vol: 0.4, pan: 0.3, rev: 0.6, dly: 0.3 },
       pedal: { patch: 'sub', vol: 0.55, base: 'G1' },
       drips: { kit: true, vol: 0.9, pan: -0.3, rev: 0.7 }
@@ -720,6 +731,7 @@
     },
     phrases: {
       GAL: '[1 - 1 1] [1 - 1 1] [1 - 1 1] [1 - 8 1]',
+      GA2: '[1 - 1 1] [1 - 1 1] [5 - 5 5] [8 - 1 1]',
       ARP: '[1 5 8 5] [10 5 8 5] [1 5 8 5] [10 5 8 5]',
       BEAT: '[k - h h] [s - h h] [k - k h] [s - h h]',
       FILL: '[k - h h] [s - h h] [k - s s] [s s t l]'
@@ -728,6 +740,7 @@
       intro: {
         chords: 'Em | Em | C | D',
         bass: 'mf $GAL | % | % | %',
+        brass: 'mp . | . | [E4 - - G4] C5 . . | [F#4 - - A4] D5 . .',
         strings: 'p * | - | * | *',
         drums: 'mp [k - h h] [h - h h] [k - h h] [h - h h] | % | $BEAT | $FILL'
       },
@@ -750,7 +763,8 @@
       A2: {
         like: 'A',
         brass: 'mf . | [E4 - - G4] C5 . . | . | [D4 - - F#4] B4 . . | . | [E4 - - A4] C5 . . | . | . [E4 - - G4] B4 E5 | G4 [- F#4] E4 - | C4 [- D4] E4 - | G4 [F#4 E4] D4 - | A4 G4 F#4 [E4 D4] | . | [D4 - - G4] B4 . . | . | . [E4 - - G4] B4 E5',
-        arp: 'p $ARP | % | % | % | % | % | % | % | % | % | % | % | % | % | % | %'
+        arp: 'p $ARP | % | % | % | % | % | % | % | % | % | % | % | % | % | % | %',
+        bass: 'mf $GA2 | % | % | % | % | % | % | $GAL | $GA2 | % | % | % | % | % | % | $GAL'
       }
     },
     order: ['intro', 'A', 'B', 'A2'],
@@ -764,6 +778,7 @@
     voices: {
       brass: { patch: { base: 'brass', uni: [-14, 9] }, vol: 0.8, pan: -0.15, rev: 0.5, dly: 0.2 },
       bell: { patch: 'bell', vol: 0.55, pan: 0.2, rev: 0.6, dly: 0.3 },
+      cello: { patch: 'strings', vol: 0.6, pan: 0.25, rev: 0.5 },
       choir: { patch: 'choir', vol: 0.6, rev: 0.6, base: 'F3' },
       drone: { patch: 'organ', vol: 0.7, rev: 0.5, base: 'C2' },
       boom: { kit: true, vol: 0.65, rev: 0.35 }
@@ -781,6 +796,7 @@
       B: {
         chords: 'Fm | Bbm | Db | C | Fm | Bbm | Fm/C - Gb - | Fm',
         bell: 'mf Ab4 - - C5 | Db5 - - C5 | Ab4 - G4 F4 | G4 | Ab4 - - C5 | F5 - - Db5 | C5 - Ab4 Gb4 | F4',
+        cello: 'p C4 Ab3 | Bb3 F3 | Ab3 F3 | G3 E3 | F3 Ab3 | Bb3 F3 | Ab3 Bb3 | Ab3',
         brass: 'p . | . | . | . | . | . | . | . . [C4 - - C4] F4',
         choir: 'p * | * | * | * | * | * | * - * - | *',
         drone: 'pp 1+5 | 1+5 | 1+5 | 1+5 | 1+5 | 1+5 | 0 - 1 - | 1+5',
@@ -790,6 +806,7 @@
         like: 'B',
         chords: 'Db | Eb | Db | C | Fm | Bbm | Fm/C - Gb - | Fm',
         bell: 'mf Db5 - - F5 | G5 - - F5 | Db5 - C5 Ab4 | C5 | Ab4 - - C5 | F5 - - Db5 | C5 - Ab4 Gb4 | F4',
+        cello: 'p F3 Ab3 | G3 Bb3 | Ab3 F3 | G3 E3 | F3 Ab3 | Bb3 F3 | Ab3 Bb3 | Ab3',
         brass: 'p . | . | . | . | . | . | . | .'
       }
     },
@@ -811,6 +828,8 @@
     phrases: {
       ARP: '[1 5 8 10] [8 5 8 10] [1 5 8 10] [8 5 8 10]',
       DRIVE: '1 1 8 1 1 1 8 1',
+      DR2: '1 1 8 1 5 5 8 5',
+      AR2: '[1 8 5 8] [10 8 5 8] [1 8 5 8] [12 8 5 8]',
       HOOK: 'F#5 - . F#5 E5 D5 C#5 D5 | B4 - - - . . B4 D5 | E5 - . E5 D5 C#5 B4 C#5 | A#4 - - - . . F#4 A#4 | F#5 - . F#5 E5 D5 C#5 D5 | B4 - - - . . D5 F#5 | G5 - . G5 F#5 E5 D5 E5 |'
     },
     sections: {
@@ -830,7 +849,8 @@
       A2: {
         like: 'A',
         lead: 'f $HOOK F#5 - - - - - . .',
-        alto: 'mf D5 - . D5 C#5 B4 A4 B4 | G4 - - - . . G4 B4 | C#5 - . C#5 B4 A4 G4 A4 | E4 - - - . . C#4 E4 | D5 - . D5 C#5 B4 A4 B4 | G4 - - - . . B4 D5 | E5 - . E5 D5 C#5 B4 C#5 | C#5 - - - - - . .'
+        alto: 'mf D5 - . D5 C#5 B4 A4 B4 | G4 - - - . . G4 B4 | C#5 - . C#5 B4 A4 G4 A4 | E4 - - - . . C#4 E4 | D5 - . D5 C#5 B4 A4 B4 | G4 - - - . . B4 D5 | E5 - . E5 D5 C#5 B4 C#5 | C#5 - - - - - . .',
+        bass: 'f $DR2 | % | % | % | % | % | % | $DRIVE'
       },
       B: {
         chords: 'G | A | Bm | Bm | G | A | D | F#7 | G | A | Bm | D/F# | Em | F# | Bm | F#7',
@@ -844,7 +864,7 @@
         chords: 'Em | Em | F#7 | F#7 | Em | G | F#sus4 | F#7',
         lead: 'mf E5 - . E5 D5 E5 G5 - | E5 - . E5 D5 E5 B5 - | A#5 - - - F#5 - C#5 - | F#5 - . . . . . . | E5 - . E5 D5 E5 G5 - | B5 - . B5 A5 B5 D6 - | C#6 - - - - - B5 - | A#5 - - - . . . .',
         strings: 'mp * | * | * | * | * | * | * | *',
-        arp: 'mp $ARP | % | % | % | % | % | % | %',
+        arp: 'mp $AR2 | % | % | % | % | % | % | %',
         bass: 'f $DRIVE | % | % | % | % | % | % | %',
         drums: 'mf k h s h k k s h | % | % | k h s h k k [s s] [s s] | k h s h k k s h | % | k h s h k h s h | [s s] [s s] [s s] [t l]'
       }
@@ -888,7 +908,7 @@
       // the lullaby, minor: three quarters to the bar against the ostinato's two beats
       A: {
         chords: 'Dm | Gm | Bb | A | Dm | Gm | Dm/A - A7 | Dm | Bb | C | Bb | Asus4 - A | Dm | Gm | Dm/A - A7 | Dm',
-        lead: 'f $K1 $K2 $K3 $K2',
+        lead: 'f $K1 $K2 ff $K3 f $K2',
         pulse: 'mp . | . | . | . | . | . | . | . | $K3+12 $K2+12',
         ost: 'mf $OST | $OST+5 | $OST-4 | $OST-5 | $OST | $OST+5 | $OST-5 | $OST | $OST-4 | $OST-2 | $OST-4 | $OST-5 | $OST | $OST+5 | $OST-5 | $OST',
         timp: 'mf 1 . . 1 . . | % | % | 1 . . 1 1 1 | 1 . . 1 . . | % | 0 . . 0 . . | 1 . . 1 1 1 | 1 . . 1 . . | % | % | 1 . . 1 1 1 | 1 . . 1 . . | % | 0 . . 0 . . | 1 . . 1 1 1',
@@ -934,7 +954,7 @@
 
   // ------------------------------------------------------------------ 11. memory
   track({
-    id: 'memory', title: 'What the Flame Remembers', key: 'D major', meter: '3/4', bpm: 76, gain: 1.64,
+    id: 'memory', title: 'What the Flame Remembers', key: 'D major', meter: '3/4', bpm: 76, gain: 1.52,
     delay: { beats: 1, fb: 0.28 },
     voices: {
       box: { patch: 'musicbox', vol: 0.95, pan: 0.05, rev: 0.4, dly: 0.22, oct: 1 },
@@ -948,7 +968,7 @@
     sections: {
       A: {
         chords: '$LH1 $LH2 $LH3 $LH2',
-        box: 'mp $LULL',
+        box: 'mp $L1 mf $L2 $L3 mp $L2',
         low: 'p $ACC'
       },
       link: {
@@ -956,9 +976,11 @@
         box: 'p . B4 - | A4',
         low: 'p 0 8 10 | 1 7 10'
       },
+      // second time round the box fills its long notes, as music boxes do
       A2: {
         like: 'A',
-        alto: 'p . D4 F#4 | G4 - E4 | D4 - B3 | C#4 D4 E4 | A4 - F#4 | B4 - G4 | C#4 D4 C#4 | D4 F#4 A4 | D5 - B4 | G4 - B4 | F#4 - D4 | D4 - C#4 | D4 - F#4 | B4 - G4 | E4 D4 C#4 | D4',
+        box: 'mp F#4 - A4 | B4 - A4 | F#4 E4 D4 | E4 [. C#5] A4 | mf F#4 - A4 | D5 - B4 | A4 F#4 E4 | D4 [. F#4] A4 | B4 - D5 | E5 - D5 | B4 A4 F#4 | A4 - [. E4] | mp F#4 - A4 | D5 - B4 | A4 F#4 E4 | D4',
+        alto: 'p . D4 F#4 | G4 - E4 | D4 - B3 | C#4 D4 E4 | A4 - F#4 | B4 - G4 | C#4 D4 C#4 | D4 - F#4 | D5 - B4 | G4 - B4 | F#4 - D4 | D4 - C#4 | D4 - F#4 | B4 - G4 | E4 D4 C#4 | D4',
         pad: 'pp * | * | * | * | * | * | * | * | * | * | * | * - * | * | * | * | *'
       }
     },
@@ -972,7 +994,7 @@
     voices: {
       box: { patch: 'musicbox', vol: 0.75, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
       flute: { patch: 'flute', vol: 0.65, pan: -0.1, rev: 0.35, dly: 0.12 },
-      lead: { patch: 'pulse25', vol: 0.65, pan: 0.12, rev: 0.3, dly: 0.15 },
+      lead: { patch: 'pulse25', vol: 0.6, pan: 0.12, rev: 0.3, dly: 0.15 },
       brass: { patch: 'brass', vol: 0.55, pan: -0.25, rev: 0.35 },
       strings: { patch: 'strings', vol: 0.55, pan: 0.25, rev: 0.4 },
       harp: { patch: 'harp', vol: 0.6, pan: 0.3, rev: 0.3, base: 'G2' },
@@ -1000,9 +1022,9 @@
       // dawn: the lullaby in full, Wren's theme walking beside it
       III: {
         chords: 'D | Gmaj7 | Bm | A | $LH2 $LH3 $LH2',
-        lead: 'mf $LULL+12',
+        lead: 'mf $L1+12 f $L2+12 $L3+12 mf $L2+12',
         box: 'mf $LULL',
-        flute: 'mf $LULL',
+        flute: 'mf $L1 f $L2 $L3 mf $L2',
         brass: 'mf $WREN-12',
         strings: 'mp $WREN-12',
         harp: 'mf [1 5] [8 10] [12 10] | % | % | % | % | % | [1 5] [7 10] [12 10] | [1 5] [8 10] [12 15] | [1 5] [8 10] [12 10] | % | [0 5] [8 10] [12 10] | [1 5] [8 10] [8 10] | [1 5] [8 10] [12 10] | % | [1 5] [7 10] [12 10] | [1 5] [8 10] [12 15]',

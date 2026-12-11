@@ -330,6 +330,9 @@ test('the compiler rejects malformed notation', () => {
   bad({ A: { chords: 'Dq', a: '1 5 8' } }, /bad chord/);
   bad({ A: { a: 'C4', c: 'C4' } }, /unknown voice/);
   bad({ A: { a: '$nothing' } }, /unknown phrase/);
+  const swung = A._compile(Object.assign({}, base, { meter: '4/4', swing: 0.2, sections: { A: { a: '[C4 D4] [E4 F4] G4 [. A4]' } } }));
+  const beat = swung.sections[0].stepSec;
+  assert.deepStrictEqual(swung.sections[0].events.map((e) => +(e.t / beat).toFixed(3)), [0, 0.6, 1, 1.6, 2, 3.6]);
   const ok = A._compile(Object.assign({}, base, { sections: { A: { chords: 'D | A7', a: 'F#4 - A4 | [G4 E4] C#5 -', b: '1 5 10 | %' } } }));
   assert.strictEqual(ok.sections[0].bars, 2);
   assert.deepStrictEqual(ok.sections[0].parts.b.map((e) => e.m), [50, 57, 66, 57, 64, 73]);
@@ -488,8 +491,10 @@ test('music() crossfades, ignores repeats and stops', () => {
   assert.notStrictEqual(next, old);
   assert.strictEqual(A.musicId, 'heights');
   assert.strictEqual(old.stopped, true);
-  assert.deepStrictEqual([old.out.gain.last.kind, old.out.gain.last.v], ['lin', 0]);
-  assert.ok(Math.abs(old.out.gain.last.t - (ctx.currentTime + 0.5)) < 1e-6);
+  const fade = old.out.gain.events.filter((e) => e.t >= ctx.currentTime);
+  assert.deepStrictEqual(fade.map((e) => [e.kind, e.v]), [['target', 0], ['target', 0]]);
+  assert.ok(fade[0].t === ctx.currentTime && Math.abs(fade[1].t - (ctx.currentTime + 0.5)) < 1e-6, 'fades over the requested time');
+  assert.ok(Math.abs(old.disposeAt - (ctx.currentTime + 0.9)) < 1e-6, 'torn down once the fade is over');
   assert.strictEqual(next.out.gain.last.v, next.song.gain);
   A.music('heights');
   assert.strictEqual(A._state.player, next);
@@ -506,12 +511,18 @@ test('jingles duck the music bus and let it back up', () => {
   assert.ok(d > 4.25 && d < 5.75);
   for (const g of [duck, duckRev]) {
     const low = g.events.filter((e) => e.v < 0.5);
-    assert.ok(low.length >= 2 && low[0].t <= ctx.currentTime + 0.2, 'ducks at once');
+    assert.ok(low.length >= 1 && low[0].t <= ctx.currentTime + 0.2, 'ducks at once');
     assert.strictEqual(g.last.v, 1);
     assert.ok(g.last.t > ctx.currentTime + d - 0.3 && g.last.t < ctx.currentTime + d + 1.5, 'restores after the jingle');
   }
   assert.strictEqual(A._state.jingles.length, 1);
   assert.ok(run(ctx, 0.5, 0.03).length > 4);
+  const first = A._state.jingles[0];
+  A.jingle('heartup');
+  assert.strictEqual(A._state.jingles.length, 1, 'a new stinger replaces the old one');
+  assert.ok(first.stopped && A._state.dying.includes(first));
+  run(ctx, 1.5, 0.03);
+  assert.ok(!A._state.dying.includes(first), 'and the old one is torn down');
 });
 
 test('muffle, mute and volume reach the mixer', () => {
@@ -571,6 +582,14 @@ test('every effect and bed builds a valid graph', () => {
     assert.ok(end > 0.01 && end < 6, `${id} lasts ${end.toFixed(2)}s`);
     run(ctx, 6, 0.5);
   }
+  assert.strictEqual(A._stats.nodes, 0);
+  // hostile options must neither throw nor put a non-finite number on an AudioParam
+  warnings.length = 0;
+  for (const opts of [{ pitch: 0.01 }, { pitch: 99, vol: 99 }, { vol: NaN, pitch: -1, pan: 9 }, { vol: 'loud', pitch: 'high', pan: 'left' }, null, 7]) {
+    for (const id of SFX) A.sfx(id, opts);
+    run(ctx, 6, 0.5);
+  }
+  assert.deepStrictEqual(warnings, []);
   assert.strictEqual(A._stats.nodes, 0);
   for (const id of AMBIENCE) {
     A.ambience(id);
