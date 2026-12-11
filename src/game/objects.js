@@ -8,7 +8,8 @@
   const footX = (s) => s.cx * TS + 8;
   const footY = (s) => s.cy * TS + 14;
   const cellHash = (s, salt) => U.hash2(s.cx, s.cy, salt || 1);
-  const pid = (s) => s.id || G.world.id + '@' + s.cx + ',' + s.cy;
+  // Persistent key for a placed thing: always namespaced by map, so ids may repeat between maps.
+  const pid = (s) => G.world.id + '@' + (s.id || s.cx + ',' + s.cy);
   const sfx = (id, o) => G.audio && G.audio.sfx && G.audio.sfx(id, o);
 
   function drawProp(ctx) {
@@ -227,7 +228,7 @@
   // ---------------------------------------------------------------- lamps & fire
   // Waylamps: the lamplighter's craft, and the game's save points.
   things.lamp = function (s) {
-    const id = pid(s);
+    const id = s.id || pid(s);
     const e = prop('lamp', footX(s), footY(s));
     e.type = 'lamp';
     e.id = id;
@@ -398,8 +399,26 @@
     e.box = [-8, -15, 16, 16];
     e.staticBox = null;
     e.opening = 0;
+    if (s.arena) {
+      // Arena gates stay lowered until a boss wakes, then seal the room until it falls.
+      e.lowered = true;
+      e.solid = false;
+      e.hidden = true;
+      e.raise = function () {
+        if (!this.lowered) return;
+        this.lowered = false;
+        this.hidden = false;
+        this.solid = true;
+        sfx('door', { pitch: 0.7 });
+        G.fx.dust(this.x, this.y, 6);
+      };
+    }
     e.open = function (quiet) {
       if (this.opening) return;
+      if (this.lowered) {
+        this.dead = true;
+        return;
+      }
       this.opening = 0.001;
       this.solid = false;
       if (!s.reset) G.state.flags[flag] = 1;
@@ -654,6 +673,16 @@
         G.game.travel(to, { link: link || s.ch });
       },
     };
+  };
+  const plainExit = things.exit;
+  things.exit = function (s, world) {
+    if (s.arch) {
+      const a = prop(world.theme.arch || 'archOpen', footX(s), s.cy * TS + 15);
+      a.staticBox = null;
+      a.sortY = a.y - 40;
+      world.add(a);
+    }
+    return plainExit(s, world);
   };
 
   things.spawn = function () {

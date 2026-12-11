@@ -398,8 +398,16 @@
         cam.ty = world.clampCamY(world.focus.y - G.H / 2);
       } else if (p) {
         const v = U.dirVec[p.dir];
-        cam.tx = world.clampCamX(p.x + v[0] * 14 - G.W / 2);
-        cam.ty = world.clampCamY(p.y - 12 + v[1] * 10 - G.H / 2);
+        let fx = p.x + v[0] * 14;
+        let fy = p.y - 12 + v[1] * 10;
+        const boss = G.game && G.game.boss;
+        if (boss && !boss.dead) {
+          // Keep the boss in frame without ever losing the player.
+          fx = U.clamp(U.lerp(p.x, boss.x, 0.4), p.x - 90, p.x + 90);
+          fy = U.clamp(U.lerp(p.y - 12, boss.y - 20, 0.4), p.y - 60, p.y + 36);
+        }
+        cam.tx = world.clampCamX(fx - G.W / 2);
+        cam.ty = world.clampCamY(fy - G.H / 2);
       }
       cam.x += (cam.tx - cam.x) * 0.12;
       cam.y += (cam.ty - cam.y) * 0.12;

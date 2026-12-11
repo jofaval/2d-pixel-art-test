@@ -666,11 +666,11 @@
   G.makeWick = function () {
     const p = G.player;
     return {
-      type: 'wick', x: p.x - 8, y: p.y - 4, hover: 0, cull: 9999, speak: 0, dim: false,
+      type: 'wick', x: p.x - 8, y: p.y - 4, hover: 0, cull: 9999, speak: 0, dim: G.flag('dawn'), free: null,
       update() {
         const side = p.dir === 'left' ? 9 : p.dir === 'right' ? -9 : -9;
-        const tx = p.x + side;
-        const ty = p.y + (p.dir === 'up' ? 4 : -1);
+        const tx = this.free ? this.free.x : p.x + side;
+        const ty = this.free ? this.free.y : p.y + (p.dir === 'up' ? 4 : -1);
         this.x += (tx - this.x) * 0.09;
         this.y += (ty - this.y) * 0.09;
         this.hover = Math.sin(G.frame * 0.07) * 2.5;

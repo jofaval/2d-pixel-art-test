@@ -3,7 +3,7 @@
   const G = (globalThis.G = globalThis.G || {});
 
   // Dusk deepens into night as the story advances; dawn comes only at the very end.
-  const villageLight = () => (G.flag('dawn') ? [255, 226, 208] : G.flag('rime') ? [96, 112, 168] : G.flag('wick') ? [132, 128, 176] : [232, 184, 176]);
+  const villageLight = () => (G.flag('dawn') ? [255, 226, 208] : G.flag('ward1') ? [96, 112, 168] : G.flag('wick') ? [132, 128, 176] : [232, 184, 176]);
 
   G.maps.hearthmere = {
     name: 'Hearthmere',
@@ -115,7 +115,7 @@
       1: { t: 'exit', to: 'hearthmere:j', on: '_' },
       '@': { t: 'spawn', link: '@', dir: 'up' },
       M: { t: 'npc', id: 'maren', on: '_', if: () => !G.flag('taper') },
-      V: { t: 'npc', id: 'corvin', on: '_', if: () => G.flag('wick') && !G.flag('rime') },
+      V: { t: 'npc', id: 'corvin', on: '_', if: () => G.flag('wick') && !G.flag('ward1') },
       m: { t: 'bed', who: 'maren', on: '_' },
       w: { t: 'bed', who: 'wren', on: '_' },
       t: { t: 'prop', k: 'table', on: '_' },
@@ -167,7 +167,7 @@
     ],
     things: {
       1: { t: 'exit', to: 'hearthmere:>', on: '_' },
-      V: { t: 'npc', id: 'corvin', on: '_', if: () => !G.flag('wick') || G.flag('rime') },
+      V: { t: 'npc', id: 'corvin', on: '_', if: () => !G.flag('wick') || G.flag('ward1') },
       t: { t: 'prop', k: 'table', on: '_' },
       i: { t: 'stele', lore: 'keepers', on: '_' },
       p: { t: 'prop', k: 'plant', on: '_' },

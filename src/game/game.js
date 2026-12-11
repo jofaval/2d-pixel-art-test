@@ -135,7 +135,7 @@
       const music = typeof def.music === 'function' ? def.music() : def.music || th.music;
       if (G.audio && G.audio.music && !game.boss) {
         G.audio.music(music);
-        G.audio.ambience(def.ambience || th.ambience || null);
+        G.audio.ambience((typeof def.ambience === 'function' ? def.ambience() : def.ambience) || th.ambience || null);
         if (G.audio.setMuffle) G.audio.setMuffle(!!th.indoor);
       }
       if (def.name && def.name !== game.lastArea) {
@@ -167,6 +167,11 @@
       if (kind === 'plates') return all('plate', (e) => e.down);
       if (kind === 'wheels') return all('wheel', (e) => e.on);
       if (kind === 'kills') return !w.find((e) => e.type === 'enemy' && e.group === arg);
+      if (kind === 'lamps') {
+        let n = 0;
+        w.each('lamp', (e) => e.lit && n++);
+        return n >= +arg;
+      }
       if (kind === 'flag') return G.flag(arg);
       if (kind === 'noflag') return !G.flag(arg);
       if (kind === 'burnt') return !w.find((e) => e.type === 'bramble' && e.spec && e.spec.group === arg);
@@ -313,6 +318,10 @@
       }
 
       G.script.update();
+      if (G.cine.active) {
+        G.cine.update();
+        return;
+      }
       if (G.dialog.active) {
         G.dialog.update();
         if (G.weather) G.weather.update();
@@ -329,6 +338,10 @@
     },
 
     draw(ctx) {
+      if (G.cine.active) {
+        G.cine.draw(ctx);
+        return;
+      }
       G.world.draw(ctx);
       G.ui.drawHud(ctx);
       if (G.dialog.active) G.dialog.draw(ctx);

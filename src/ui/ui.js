@@ -171,7 +171,7 @@
 
     drawToasts(ctx) {
       const t = ui.toasts[0];
-      if (!t || G.dialog.active) return;
+      if (!t || G.dialog.active || G.game.mode === 'pause' || (G.cine && G.cine.active)) return;
       const a = U.clamp(Math.min(t.t / 0.2, (3.2 - t.t) / 0.4), 0, 1);
       const lines = G.font.wrap(t.text, 250);
       const w = Math.max.apply(null, lines.map((l) => G.font.measure(l))) + 14;

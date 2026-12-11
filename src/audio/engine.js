@@ -87,7 +87,7 @@
     pulse50: function (n) { return [Math.sin(n * Math.PI * 0.5) / n, 0]; },
     pluck: function (n) { return [0, 1 / Math.pow(n, 1.35)]; },
     bass: function (n) { return [0, [0, 1, 0.5, 0.3, 0.15, 0.1, 0.05][n] || 0]; },
-    flute: function (n) { return [0, [0, 1, 0.3, 0.12, 0.05][n] || 0]; },
+    flute: function (n) { return [0, [0, 1, 0.4, 0.2, 0.1, 0.05, 0.03][n] || 0]; },
     organ: function (n) { return [0, [0, 1, 0.55, 0.3, 0.28, 0, 0.1, 0, 0.08][n] || 0]; }
   };
 
@@ -193,7 +193,12 @@
     m.limiter.attack.value = LIMITER.attack;
     m.limiter.release.value = LIMITER.release;
     m.out = gainNode(ctx, LIMITER.trim);
-    m.master.connect(m.limiter);
+    const rumble = ctx.createBiquadFilter();
+    rumble.type = 'highpass';
+    rumble.frequency.value = 22;
+    rumble.Q.value = 0.7;
+    m.master.connect(rumble);
+    rumble.connect(m.limiter);
     m.limiter.connect(m.out);
     m.out.connect(ctx.destination);
 
@@ -384,7 +389,7 @@
     brass: { wave: 'sawtooth', uni: [-5, 5], lp: 7, fenv: [0.3, 0.035], q: 0.8, a: 0.03, d: 0.3, s: 0.8, r: 0.16, gain: 0.3, kt: 0.2, vib: { rate: 5, depth: 7, delay: 0.4 } },
     harp: { wave: 'pluck', lp: 5, fenv: [3, 0.09], q: 0.5, a: 0.003, d: 1.0, ring: true, gain: 0.2, kt: 0.3 },
     pizz: { wave: 'pluck', lp: 2.5, fenv: [3, 0.03], q: 0.5, a: 0.003, d: 0.28, ring: true, gain: 0.38, kt: 0.3 },
-    lute: { wave: 'pulse25', lp: 3, fenv: [4, 0.05], q: 0.6, a: 0.003, d: 0.6, ring: true, gain: 0.34, kt: 0.3 },
+    lute: { wave: 'pulse25', lp: 4.5, fenv: [3, 0.05], q: 0.6, a: 0.003, d: 0.6, ring: true, gain: 0.34, kt: 0.3 },
     musicbox: { fm: true, ratio: 5.07, i0: 1.1, i1: 0.22, itau: 0.06, a: 0.002, d: 1.3, gain: 0.5, kt: 0.5 },
     glock: { fm: true, ratio: 4, i0: 0.9, i1: 0.02, itau: 0.05, a: 0.002, d: 0.7, gain: 0.5, kt: 0.5 },
     bell: { fm: true, ratio: 3.52, i0: 2.4, i1: 0.25, itau: 0.5, a: 0.003, d: 3.2, gain: 0.41, kt: 0.4 },
@@ -589,8 +594,9 @@
     const nodes = [input, dl, dr, lp, hop, fb];
     if (ctx.createStereoPanner) {
       const pl = ctx.createStereoPanner(), pr = ctx.createStereoPanner();
-      pl.pan.value = -0.45;
-      pr.pan.value = 0.45;
+      // the first echo is the louder one, so it sits nearer the centre to keep left and right even
+      pl.pan.value = -0.3;
+      pr.pan.value = 0.6;
       lp.connect(pl);
       dr.connect(pr);
       pl.connect(dest);
@@ -1209,37 +1215,44 @@
   };
 
   // TEST HOOK. Renders at unity volumes so measurements do not depend on saved settings.
+  // A compressor node needs a moment after its context starts before it passes transients at
+  // full level, so the render begins with a short silent lead-in that is trimmed off again.
   A.renderOffline = function (kind, id, seconds, sampleRate, opts) {
     const OAC = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
     if (!OAC) return Promise.resolve(null);
     const def = defs[kind] && defs[kind][id];
     if (!def) return Promise.reject(new Error('unknown ' + kind + ' id: ' + id));
-    const sr = sampleRate || 44100;
+    const sr = sampleRate || 44100, lead = 0.3;
     const secs = seconds || (kind === 'ambience' ? 12 : kind === 'sfx' ? (def.len || 1.5) + 1 : def.seconds + 2.5);
-    const ctx = new OAC(2, Math.ceil(secs * sr), sr);
+    const frames = Math.ceil(secs * sr), skip = Math.round(lead * sr);
+    const ctx = new OAC(2, frames + skip, sr);
     const mix = new Mixer(ctx, { master: 1, music: 1, sfx: 1 });
     const step = 0.2, horizon = step + 0.1;
     let ticker = null;
     if (kind === 'music' || kind === 'jingle') {
-      ticker = new Player(mix, def, 0, kind === 'jingle');
+      ticker = new Player(mix, def, lead, kind === 'jingle');
       ticker.fadeIn(0, 0);
     } else if (kind === 'ambience') {
-      ticker = new Bed(mix, def, 0);
+      ticker = new Bed(mix, def, lead);
       ticker.fadeIn(0, 0);
     } else {
-      fire(mix, def, 0.002, opts);
+      fire(mix, def, lead, opts);
     }
     if (ticker) {
-      ticker.tick(0, horizon);
-      for (let k = 1; k * step < secs; k++) {
-        const t = k * step;
+      ticker.tick(0, lead + horizon);
+      for (let k = 1; lead + k * step < secs + lead - 0.01; k++) {
+        const t = lead + k * step;
         ctx.suspend(t).then(function () {
           ticker.tick(t, horizon);
           ctx.resume();
         });
       }
     }
-    return ctx.startRendering();
+    return ctx.startRendering().then(function (full) {
+      const out = ctx.createBuffer(2, frames, sr);
+      for (let ch = 0; ch < 2; ch++) out.copyToChannel(full.getChannelData(ch).subarray(skip, skip + frames), ch);
+      return out;
+    });
   };
 
   // ---------------------------------------------------------------- hooks for sfx.js / music.js

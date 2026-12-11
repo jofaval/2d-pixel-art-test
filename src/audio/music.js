@@ -389,26 +389,26 @@
 
   // ------------------------------------------------------------------ 1. title
   track({
-    id: 'title', title: 'The Last Lamplighter', key: 'D major', meter: '3/4', bpm: 84, gain: 1,
+    id: 'title', title: 'The Last Lamplighter', key: 'D major', meter: '3/4', bpm: 84, gain: 1.19,
     delay: { beats: 1, fb: 0.25 },
     voices: {
-      box: { patch: 'musicbox', vol: 0.7, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
-      flute: { patch: 'flute', vol: 0.7, pan: -0.1, rev: 0.35, dly: 0.12 },
-      lead: { patch: 'pulse25', vol: 0.55, pan: 0.12, rev: 0.3, dly: 0.15 },
-      strings: { patch: 'strings', vol: 0.4, pan: -0.3, rev: 0.4 },
-      harp: { patch: 'harp', vol: 0.45, pan: 0.3, rev: 0.3, base: 'G2' },
-      pad: { patch: 'pad', vol: 0.45, rev: 0.45, base: 'A3' },
-      bass: { patch: 'bass', vol: 0.55, base: 'A1' },
-      drums: { kit: true, vol: 0.6, rev: 0.2 }
+      box: { patch: 'musicbox', vol: 0.9, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
+      flute: { patch: 'flute', vol: 0.75, pan: -0.1, rev: 0.35, dly: 0.12 },
+      lead: { patch: 'pulse25', vol: 0.8, pan: 0.12, rev: 0.3, dly: 0.15 },
+      strings: { patch: 'strings', vol: 0.7, pan: -0.3, rev: 0.4 },
+      harp: { patch: 'harp', vol: 0.7, pan: 0.3, rev: 0.3, base: 'G2' },
+      pad: { patch: 'pad', vol: 0.5, rev: 0.45, base: 'A3' },
+      bass: { patch: 'bass', vol: 0.6, base: 'A1' },
+      drums: { kit: true, vol: 0.8, rev: 0.2 }
     },
     sections: {
       // a music box alone in the dark: the first half of the lullaby
       intro: {
         bpm: 76,
         chords: '$LH1 $LH2',
-        box: 'mp $L1 $L2',
-        harp: 'p . | . | . | . | 1 5 8 | 1 5 8 | 1 5 7 | [1 5] [8 10] 12',
-        pad: 'pp . | . | . | . | . | . | * | *'
+        box: 'f $L1 $L2',
+        harp: 'mp . | . | . | . | 1 5 8 | 1 5 8 | 1 5 7 | [1 5] [8 10] 12',
+        pad: 'p . | . | . | . | . | . | * | *'
       },
       // the whole lullaby, in bloom; the strings already hint at Wren (bar 8)
       A: {
@@ -436,23 +436,23 @@
       A2: {
         bpm: 88,
         chords: '$LH3 $LH2',
-        flute: 'f $L3 $L2',
-        lead: 'mf $L3 $L2',
-        box: 'mf $L3 $L2',
+        flute: 'mf $L3 $L2',
+        lead: 'mp $L3 $L2',
+        box: 'mp $L3 $L2',
         strings: 'mf $Wc-12 $Wd-12',
         harp: 'mf [1 5] [8 10] [12 10] | % | [0 5] [8 10] [12 10] | [1 5] [8 10] [8 10] | [1 5] [8 10] [12 10] | % | [1 5] [7 10] [12 10] | [1 5] [8 10] 12',
-        pad: 'mf * | * | * | * - * | * | * | * | *',
+        pad: 'mp * | * | * | * - * | * | * | * | *',
         bass: 'mf 1 - 5 | 1 - 5 | 0 | 1 - 1 | 1 [- 1] 5 | 1 - 5 | 1 [- 1] 5 | 1',
         drums: 'mp c+b x x | d x [x x] | d x x | d x [x x] | b x x | d x [x x] | d x x | d [s? s?] .'
       },
       out: {
         bpm: 80,
         chords: 'G/D | D | G/D | D',
-        box: 'p . B4 A4 | F#4 | . | .',
-        strings: 'p D4 | D4 | B3 | A3',
-        harp: 'p 0 8 10 | 1 5 10 | 0 8 10 | 1',
-        pad: 'p * | * | pp * | *',
-        bass: 'p 0 | 0 | 0 | 0'
+        box: 'mf . B4 A4 | F#4 | . | .',
+        strings: 'mp D4 | D4 | B3 | A3',
+        harp: 'mp 0 8 10 | 1 5 10 | 0 8 10 | 1',
+        pad: 'mp * | * | p * | *',
+        bass: 'mp 0 | 0 | 0 | 0'
       }
     },
     order: ['intro', 'A', 'B', 'A2', 'out']
@@ -460,15 +460,15 @@
 
   // ------------------------------------------------------------------ 2. hearthmere
   track({
-    id: 'hearthmere', title: 'Hearthmere at Dusk', key: 'G major', meter: '6/8', bpm: 58, gain: 1,
+    id: 'hearthmere', title: 'Hearthmere at Dusk', key: 'G major', meter: '6/8', bpm: 58, gain: 1.24,
     delay: { beats: 0.667, fb: 0.2 },
     voices: {
-      lead: { patch: 'flute', vol: 0.7, pan: 0.05, rev: 0.3, dly: 0.12 },
-      fiddle: { patch: 'strings', vol: 0.4, pan: -0.3, rev: 0.35 },
-      chime: { patch: 'glock', vol: 0.3, pan: 0.35, rev: 0.4, dly: 0.2, oct: 1 },
-      lute: { patch: 'lute', vol: 0.5, pan: 0.25, rev: 0.25, base: 'G2' },
-      bass: { patch: 'bass', vol: 0.5, base: 'C2' },
-      perc: { kit: true, vol: 0.6, rev: 0.15 }
+      lead: { patch: 'flute', vol: 0.85, pan: 0.05, rev: 0.3, dly: 0.12 },
+      fiddle: { patch: 'strings', vol: 0.7, pan: -0.3, rev: 0.35 },
+      chime: { patch: 'glock', vol: 0.5, pan: 0.35, rev: 0.4, dly: 0.2, oct: 1 },
+      lute: { patch: 'lute', vol: 0.8, pan: 0.25, rev: 0.25, base: 'G2' },
+      bass: { patch: 'bass', vol: 0.65, base: 'C2' },
+      perc: { kit: true, vol: 0.9, rev: 0.15 }
     },
     sections: {
       intro: {
@@ -508,16 +508,16 @@
 
   // ------------------------------------------------------------------ 3. woods
   track({
-    id: 'woods', title: 'Mossgate by Firefly', key: 'A dorian', meter: '4/4', bpm: 100, gain: 1,
+    id: 'woods', title: 'Mossgate by Firefly', key: 'A dorian', meter: '4/4', bpm: 100, gain: 1.3,
     delay: { beats: 0.75, fb: 0.35 },
     voices: {
-      arp: { patch: 'glock', vol: 0.4, pan: -0.25, rev: 0.4, dly: 0.3, base: 'D4' },
-      lead: { patch: { base: 'pulse25', a: 0.02, r: 0.16 }, vol: 0.5, pan: 0.1, rev: 0.4, dly: 0.25 },
-      alto: { patch: 'flute', vol: 0.4, pan: -0.1, rev: 0.45 },
-      fly: { patch: 'glock', vol: 0.3, pan: 0.45, rev: 0.5, dly: 0.55 },
-      pad: { patch: 'pad', vol: 0.45, rev: 0.5, base: 'E3' },
-      bass: { patch: 'sub', vol: 0.5, base: 'A1' },
-      perc: { kit: true, vol: 0.5, rev: 0.25 }
+      arp: { patch: 'glock', vol: 0.5, pan: -0.25, rev: 0.4, dly: 0.3, base: 'D4' },
+      lead: { patch: { base: 'pulse25', a: 0.02, r: 0.16 }, vol: 0.85, pan: 0.1, rev: 0.4, dly: 0.25 },
+      alto: { patch: 'flute', vol: 0.55, pan: -0.1, rev: 0.45 },
+      fly: { patch: 'glock', vol: 0.5, pan: 0.45, rev: 0.5, dly: 0.55 },
+      pad: { patch: 'pad', vol: 0.5, rev: 0.5, base: 'E3' },
+      bass: { patch: 'sub', vol: 0.6, base: 'A1' },
+      perc: { kit: true, vol: 0.6, rev: 0.25 }
     },
     phrases: {
       TW: '1 5 7 5 10 5 7 5',
@@ -526,15 +526,15 @@
     sections: {
       intro: {
         chords: 'Am7 | D | Am7 | D',
-        arp: 'p $TW | % | % | %',
-        pad: 'pp . | . | * | *',
+        arp: 'mf $TW | % | % | %',
+        pad: 'p . | . | * | *',
         fly: 'p . | . . . [. E6] | . | . [. A6] . .'
       },
       A: {
         chords: 'Am7 | D | Am7 | D | G | D/F# | Am7 | Em7',
         lead: 'mp [A4 C5] [E5 F#5] E5 - | . [D5 E5] F#5 [E5 D5] | C5 [- B4] A4 - | . . [F#4 A4] D5 | [B4 D5] [G5 F#5] D5 - | . [A4 D5] F#5 [E5 D5] | E5 [- D5] C5 [B4 A4] | B4 - - .',
-        arp: 'p $TW | % | % | % | % | % | % | %',
-        pad: 'pp * | * | * | * | * | * | * | *',
+        arp: 'mp $TW | % | % | % | % | % | % | %',
+        pad: 'p * | * | * | * | * | * | * | *',
         bass: 'mp 1 - - [. 5] | 1 | %2 | 1 - - [. 5] | 0 | 1 - - [. 5] | 1',
         fly: 'p . | . | . | [. B6] . . . | . | . | . | . . [. E6] [. A6]'
       },
@@ -563,22 +563,22 @@
 
   // ------------------------------------------------------------------ 4. athenaeum
   track({
-    id: 'athenaeum', title: 'The Overgrown Athenaeum', key: 'C minor', meter: '5/4', bpm: 88, gain: 1,
+    id: 'athenaeum', title: 'The Overgrown Athenaeum', key: 'C minor', meter: '5/4', bpm: 88, gain: 1.45,
     delay: { beats: 1.5, fb: 0.35 },
     voices: {
-      pizz: { patch: 'pizz', vol: 0.55, pan: -0.2, rev: 0.35, dly: 0.25, base: 'F2' },
-      lead: { patch: 'flute', vol: 0.6, pan: 0.1, rev: 0.5, dly: 0.25 },
-      bell: { patch: 'bell', vol: 0.35, pan: 0.3, rev: 0.6, dly: 0.4 },
-      strings: { patch: 'strings', vol: 0.3, pan: -0.1, rev: 0.5, base: 'G3' },
-      drone: { patch: 'organ', vol: 0.4, rev: 0.4, base: 'G1' },
-      perc: { kit: true, vol: 0.6, rev: 0.4 }
+      pizz: { patch: 'pizz', vol: 0.75, pan: -0.2, rev: 0.35, dly: 0.25, base: 'F2' },
+      lead: { patch: 'flute', vol: 0.8, pan: 0.1, rev: 0.5, dly: 0.25 },
+      bell: { patch: 'bell', vol: 0.55, pan: 0.3, rev: 0.6, dly: 0.4 },
+      strings: { patch: 'strings', vol: 0.4, pan: -0.1, rev: 0.5, base: 'G3' },
+      drone: { patch: 'organ', vol: 0.6, rev: 0.4, base: 'G1' },
+      perc: { kit: true, vol: 0.7, rev: 0.4 }
     },
     phrases: { OST: '1 5 10 9 10 5 8 5 7 5' },
     sections: {
       A1: {
         chords: 'Cm7 | Cm7 | Abmaj7 | Gm7',
-        pizz: 'mp $OST | % | % | %',
-        drone: 'pp 1+5 | - | 1+5 | 1+5',
+        pizz: 'mf $OST | % | % | %',
+        drone: 'p 1+5 | - | 1+5 | 1+5',
         bell: 'mp G5 . . . . | . . . Eb5 . | . | D5 . . . .',
         perc: 'p l . . g . | % | % | %'
       },
@@ -611,14 +611,14 @@
 
   // ------------------------------------------------------------------ 5. shore
   track({
-    id: 'shore', title: 'Glimmermere', key: 'Eb major', meter: '9/8', bpm: 50, gain: 1,
+    id: 'shore', title: 'Glimmermere', key: 'Eb major', meter: '9/8', bpm: 50, gain: 1.5,
     delay: { beats: 1, fb: 0.4 },
     voices: {
-      harp: { patch: { base: 'harp', d: 1.5 }, vol: 0.5, pan: -0.2, rev: 0.5, dly: 0.15, base: 'Ab2' },
-      flute: { patch: 'flute', vol: 0.6, pan: 0.15, rev: 0.6, dly: 0.3 },
-      box: { patch: 'musicbox', vol: 0.4, pan: 0.4, rev: 0.75, dly: 0.45, oct: 1 },
-      pad: { patch: 'pad', vol: 0.45, rev: 0.6, base: 'Bb3' },
-      bass: { patch: 'sub', vol: 0.4, base: 'Ab1' }
+      harp: { patch: { base: 'harp', d: 1.5 }, vol: 0.9, pan: -0.2, rev: 0.5, dly: 0.15, base: 'Ab2' },
+      flute: { patch: 'flute', vol: 0.85, pan: 0.15, rev: 0.6, dly: 0.3 },
+      box: { patch: 'musicbox', vol: 0.6, pan: 0.4, rev: 0.75, dly: 0.45, oct: 1 },
+      pad: { patch: 'pad', vol: 0.7, rev: 0.6, base: 'Bb3' },
+      bass: { patch: 'sub', vol: 0.6, base: 'Ab1' }
     },
     phrases: {
       H1: '1 5 8 9 10 12 14 - -',
@@ -642,7 +642,7 @@
         chords: 'Eb | Ab | Cm7 | Bb | Cm7 | Abm6 | Eb/Bb | Bb7sus4',
         box: 'p G4 - Bb4 | C5 - Bb4 | G4 F4 Eb4 | F4 | . | . | . | .',
         flute: 'mp . | . | . | . | G5 - F5 | Eb5 - Cb5 | Bb4 - Eb5 | F5',
-        harp: 'pp $H1 | $H2 | $H1 | $H2 | p $H1 | $H2 | $H1 | $H2',
+        harp: 'p $H1 | $H2 | $H1 | $H2 | $H1 | $H2 | $H1 | $H2',
         pad: 'pp * | * | * | * | * | * | * | *',
         bass: 'pp 1 | 1 | 1 | 1 | 1 | 1 | 0 | 1'
       },
@@ -661,23 +661,23 @@
 
   // ------------------------------------------------------------------ 6. cloister
   track({
-    id: 'cloister', title: 'Cloister of the Drowned Choir', key: 'G aeolian', meter: '4/4', bpm: 63, gain: 1,
+    id: 'cloister', title: 'Cloister of the Drowned Choir', key: 'G aeolian', meter: '4/4', bpm: 63, gain: 1.48,
     delay: { beats: 1.5, fb: 0.3 },
     voices: {
-      chant: { patch: { base: 'choir', a: 0.12, r: 0.5, uni: [-7, 7], gain: 0.21 }, vol: 0.65, pan: 0.05, rev: 0.6 },
-      organ: { patch: 'organ', vol: 0.7, pan: -0.25, rev: 0.5 },
-      choir: { patch: 'choir', vol: 0.45, rev: 0.6, base: 'G3' },
+      chant: { patch: { base: 'choir', a: 0.12, r: 0.5, uni: [-7, 7], gain: 0.21 }, vol: 0.75, pan: 0.05, rev: 0.6 },
+      organ: { patch: 'organ', vol: 0.8, pan: -0.25, rev: 0.5 },
+      choir: { patch: 'choir', vol: 0.5, rev: 0.6, base: 'G3' },
       bell: { patch: 'bell', vol: 0.4, pan: 0.3, rev: 0.6, dly: 0.3 },
-      pedal: { patch: 'sub', vol: 0.45, base: 'G1' },
-      drips: { kit: true, vol: 0.7, pan: -0.3, rev: 0.7 }
+      pedal: { patch: 'sub', vol: 0.55, base: 'G1' },
+      drips: { kit: true, vol: 0.9, pan: -0.3, rev: 0.7 }
     },
     sections: {
       intro: {
         chords: 'G5 | G5 | Eb | Gm',
-        bell: 'mp G4 . . . | . . D5 . | Bb4 . . . | . . G4 .',
-        choir: 'pp * | * | * | *',
-        pedal: 'pp 1 | - | 1 | 1',
-        drips: 'mp . . . w | . v . . | . . w . | . . . [w w?]'
+        bell: 'mf G4 . . . | . . D5 . | Bb4 . . . | . . G4 .',
+        choir: 'mp * | * | * | *',
+        pedal: 'p 1 | - | 1 | 1',
+        drips: 'mf . . . w | . v . . | . . w . | . . . [w w?]'
       },
       A: {
         chords: 'Gm | Eb | Cm | D5 | Gm | Eb | Ab | Gm',
@@ -707,15 +707,15 @@
 
   // ------------------------------------------------------------------ 7. heights
   track({
-    id: 'heights', title: 'Windscar Heights', key: 'E minor', meter: '4/4', bpm: 138, gain: 1,
+    id: 'heights', title: 'Windscar Heights', key: 'E minor', meter: '4/4', bpm: 138, gain: 1.24,
     delay: { beats: 0.75, fb: 0.25 },
     voices: {
-      lead: { patch: 'pulse25', vol: 0.6, pan: 0.08, rev: 0.25, dly: 0.2 },
-      brass: { patch: 'brass', vol: 0.5, pan: -0.25, rev: 0.3 },
-      arp: { patch: { base: 'lute', d: 0.16 }, vol: 0.3, pan: 0.35, rev: 0.2, base: 'E4' },
-      strings: { patch: 'strings', vol: 0.3, pan: -0.1, rev: 0.35, base: 'B3' },
+      lead: { patch: 'pulse25', vol: 0.75, pan: 0.08, rev: 0.25, dly: 0.2 },
+      brass: { patch: 'brass', vol: 0.6, pan: -0.25, rev: 0.3 },
+      arp: { patch: { base: 'lute', d: 0.16 }, vol: 0.7, pan: 0.35, rev: 0.2, base: 'E4' },
+      strings: { patch: 'strings', vol: 0.45, pan: -0.1, rev: 0.35, base: 'B3' },
       bass: { patch: 'pbass', vol: 0.55, base: 'A1' },
-      drums: { kit: true, vol: 0.75, rev: 0.12 }
+      drums: { kit: true, vol: 0.68, rev: 0.12 }
     },
     phrases: {
       GAL: '[1 - 1 1] [1 - 1 1] [1 - 1 1] [1 - 8 1]',
@@ -758,14 +758,14 @@
 
   // ------------------------------------------------------------------ 8. citadel
   track({
-    id: 'citadel', title: 'Solenne, the Dead City', key: 'F minor', meter: '4/4', bpm: 63, gain: 1,
+    id: 'citadel', title: 'Solenne, the Dead City', key: 'F minor', meter: '4/4', bpm: 63, gain: 1.68,
     delay: { beats: 1.5, fb: 0.35 },
     voices: {
-      brass: { patch: { base: 'brass', uni: [-14, 9] }, vol: 0.55, pan: -0.15, rev: 0.5, dly: 0.2 },
-      bell: { patch: 'bell', vol: 0.5, pan: 0.2, rev: 0.6, dly: 0.3 },
-      choir: { patch: 'choir', vol: 0.45, rev: 0.6, base: 'F3' },
-      drone: { patch: 'organ', vol: 0.4, rev: 0.5, base: 'C2' },
-      boom: { kit: true, vol: 0.8, rev: 0.35 }
+      brass: { patch: { base: 'brass', uni: [-14, 9] }, vol: 0.8, pan: -0.15, rev: 0.5, dly: 0.2 },
+      bell: { patch: 'bell', vol: 0.55, pan: 0.2, rev: 0.6, dly: 0.3 },
+      choir: { patch: 'choir', vol: 0.6, rev: 0.6, base: 'F3' },
+      drone: { patch: 'organ', vol: 0.7, rev: 0.5, base: 'C2' },
+      boom: { kit: true, vol: 0.65, rev: 0.35 }
     },
     sections: {
       // a fanfare that never finishes, over a harmony that no longer agrees with it
@@ -797,15 +797,15 @@
 
   // ------------------------------------------------------------------ 9. boss
   track({
-    id: 'boss', title: 'What the Gloam Made', key: 'B minor', meter: '4/4', bpm: 156, gain: 1,
+    id: 'boss', title: 'What the Gloam Made', key: 'B minor', meter: '4/4', bpm: 156, gain: 1.26,
     delay: { beats: 0.75, fb: 0.22 },
     voices: {
-      lead: { patch: 'pulse25', vol: 0.6, pan: 0.05, rev: 0.2, dly: 0.18 },
-      alto: { patch: 'pulse50', vol: 0.4, pan: -0.2, rev: 0.2 },
-      arp: { patch: { base: 'pulse12', a: 0.004, d: 0.08, s: 0.35, r: 0.05, vib: null }, vol: 0.28, pan: 0.3, rev: 0.15, base: 'B3' },
-      strings: { patch: 'strings', vol: 0.3, pan: -0.1, rev: 0.3, base: 'B3' },
-      bass: { patch: 'pbass', vol: 0.55, base: 'A1' },
-      drums: { kit: true, vol: 0.75, rev: 0.1 }
+      lead: { patch: 'pulse25', vol: 0.8, pan: 0.05, rev: 0.2, dly: 0.18 },
+      alto: { patch: 'pulse50', vol: 0.55, pan: -0.2, rev: 0.2 },
+      arp: { patch: { base: 'pulse12', a: 0.004, d: 0.08, s: 0.35, r: 0.05, vib: null }, vol: 0.55, pan: 0.3, rev: 0.15, base: 'B3' },
+      strings: { patch: 'strings', vol: 0.4, pan: -0.1, rev: 0.3, base: 'B3' },
+      bass: { patch: 'pbass', vol: 0.5, base: 'A1' },
+      drums: { kit: true, vol: 0.65, rev: 0.1 }
     },
     phrases: {
       ARP: '[1 5 8 10] [8 5 8 10] [1 5 8 10] [8 5 8 10]',
@@ -854,18 +854,18 @@
 
   // ------------------------------------------------------------------ 10. king
   track({
-    id: 'king', title: 'The Hollow King', key: 'D minor / D major', meter: '6/8', bpm: 84, gain: 1,
+    id: 'king', title: 'The Hollow King', key: 'D minor / D major', meter: '6/8', bpm: 84, gain: 1.19,
     delay: { beats: 0.667, fb: 0.22 },
     voices: {
-      lead: { patch: 'brass', vol: 0.6, pan: -0.1, rev: 0.35 },
-      pulse: { patch: 'pulse25', vol: 0.5, pan: 0.15, rev: 0.25, dly: 0.15 },
-      box: { patch: 'musicbox', vol: 0.6, pan: 0.2, rev: 0.5, dly: 0.25, oct: 1 },
-      flute: { patch: 'flute', vol: 0.55, pan: -0.15, rev: 0.4 },
-      strings: { patch: 'strings', vol: 0.3, pan: 0.1, rev: 0.4, base: 'A3' },
-      choir: { patch: 'choir', vol: 0.4, rev: 0.5, base: 'F#3' },
+      lead: { patch: 'brass', vol: 0.8, pan: -0.1, rev: 0.35 },
+      pulse: { patch: 'pulse25', vol: 0.7, pan: 0.15, rev: 0.25, dly: 0.15 },
+      box: { patch: 'musicbox', vol: 0.75, pan: 0.2, rev: 0.5, dly: 0.25, oct: 1 },
+      flute: { patch: 'flute', vol: 0.6, pan: -0.15, rev: 0.4 },
+      strings: { patch: 'strings', vol: 0.45, pan: 0.1, rev: 0.4, base: 'A3' },
+      choir: { patch: 'choir', vol: 0.45, rev: 0.5, base: 'F#3' },
       ost: { patch: 'pbass', vol: 0.5, base: 'A1' },
-      timp: { patch: 'timpani', vol: 0.5, rev: 0.3, base: 'A1' },
-      drums: { kit: true, vol: 0.7, rev: 0.12 }
+      timp: { patch: 'timpani', vol: 0.4, rev: 0.3, base: 'A1' },
+      drums: { kit: true, vol: 0.68, rev: 0.12 }
     },
     phrases: {
       OST: 'D2 A2 D3 Eb3 D3 A2',
@@ -879,8 +879,8 @@
     sections: {
       intro: {
         chords: 'Dm | Dm | Dm | Dm | Bb | Bb | Gm | A',
-        ost: 'mf $OST | % | % | % | $OST-4 | % | $OST+5 | $OST-5',
-        timp: 'mp 1 . . . . . | 1 . . 1 . . | %2 | 1 . . . . . | 1 . . 1 . . | 1 . . . . . | 1 . . 1 1 1',
+        ost: 'f $OST | % | % | % | $OST-4 | % | $OST+5 | $OST-5',
+        timp: 'mf 1 . . . . . | 1 . . 1 . . | %2 | 1 . . . . . | 1 . . 1 . . | 1 . . . . . | 1 . . 1 1 1',
         strings: 'pp . | . | * | * | * | * | * | *',
         drums: 'p . | . | . | . | x . x x . x | % | % | s? s? s? s s s'
       },
@@ -933,13 +933,13 @@
 
   // ------------------------------------------------------------------ 11. memory
   track({
-    id: 'memory', title: 'What the Flame Remembers', key: 'D major', meter: '3/4', bpm: 76, gain: 1,
+    id: 'memory', title: 'What the Flame Remembers', key: 'D major', meter: '3/4', bpm: 76, gain: 1.64,
     delay: { beats: 1, fb: 0.28 },
     voices: {
-      box: { patch: 'musicbox', vol: 0.75, pan: 0.05, rev: 0.4, dly: 0.22, oct: 1 },
-      low: { patch: { base: 'musicbox', d: 1.6, i0: 0.7 }, vol: 0.45, pan: -0.15, rev: 0.35, base: 'G2' },
-      alto: { patch: 'flute', vol: 0.4, pan: 0.25, rev: 0.45 },
-      pad: { patch: 'pad', vol: 0.45, rev: 0.5, base: 'A3' }
+      box: { patch: 'musicbox', vol: 0.95, pan: 0.05, rev: 0.4, dly: 0.22, oct: 1 },
+      low: { patch: { base: 'musicbox', d: 1.6, i0: 0.7 }, vol: 0.35, pan: -0.15, rev: 0.35, base: 'G2' },
+      alto: { patch: 'flute', vol: 0.5, pan: 0.25, rev: 0.45 },
+      pad: { patch: 'pad', vol: 0.5, rev: 0.5, base: 'A3' }
     },
     phrases: {
       ACC: '1 5 10 | % | % | % | % | % | 1 5 7 | 1 5 10 | 1 5 10 | % | 0 5 8 | 1 10 10 | 1 5 10 | % | 1 5 7 | 1 5 10 |'
@@ -966,48 +966,48 @@
 
   // ------------------------------------------------------------------ 12. ending
   track({
-    id: 'ending', title: 'First Light', key: 'D major', meter: '3/4', bpm: 88, gain: 1,
+    id: 'ending', title: 'First Light', key: 'D major', meter: '3/4', bpm: 88, gain: 1.2,
     delay: { beats: 1, fb: 0.25 },
     voices: {
-      box: { patch: 'musicbox', vol: 0.65, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
+      box: { patch: 'musicbox', vol: 0.75, pan: 0.1, rev: 0.4, dly: 0.2, oct: 1 },
       flute: { patch: 'flute', vol: 0.65, pan: -0.1, rev: 0.35, dly: 0.12 },
-      lead: { patch: 'pulse25', vol: 0.5, pan: 0.12, rev: 0.3, dly: 0.15 },
-      brass: { patch: 'brass', vol: 0.5, pan: -0.25, rev: 0.35 },
-      strings: { patch: 'strings', vol: 0.4, pan: 0.25, rev: 0.4 },
-      harp: { patch: 'harp', vol: 0.45, pan: 0.3, rev: 0.3, base: 'G2' },
-      pad: { patch: 'pad', vol: 0.45, rev: 0.45, base: 'A3' },
+      lead: { patch: 'pulse25', vol: 0.65, pan: 0.12, rev: 0.3, dly: 0.15 },
+      brass: { patch: 'brass', vol: 0.55, pan: -0.25, rev: 0.35 },
+      strings: { patch: 'strings', vol: 0.55, pan: 0.25, rev: 0.4 },
+      harp: { patch: 'harp', vol: 0.6, pan: 0.3, rev: 0.3, base: 'G2' },
+      pad: { patch: 'pad', vol: 0.4, rev: 0.45, base: 'A3' },
       bass: { patch: 'bass', vol: 0.55, base: 'A1' },
-      drums: { kit: true, vol: 0.65, rev: 0.2 }
+      drums: { kit: true, vol: 0.6, rev: 0.2 }
     },
     sections: {
       I: {
         bpm: 76,
         chords: '$LH1 $LH2',
-        box: 'mp $L1 $L2',
-        harp: 'p . | . | 1 5 10 | 1 5 10 | 1 5 10 | 1 5 10 | 1 5 7 | 1 5 [8 10]'
+        box: 'f $L1 $L2',
+        harp: 'mp . | . | 1 5 10 | 1 5 10 | 1 5 10 | 1 5 10 | 1 5 7 | 1 5 [8 10]'
       },
       II: {
         bpm: 80,
         chords: '$LH3 $LH2',
-        box: 'mp $L3 $L2',
-        flute: 'mp $L3 $L2',
-        strings: 'p D4 | D4 - B3 | A3 - D4 | D4 - C#4 | A3 - D4 | B3 - D4 | C#4 D4 C#4 | D4 A4 E5',
+        box: 'mf $L3 $L2',
+        flute: 'mf $L3 $L2',
+        strings: 'mp D4 | D4 - B3 | A3 - D4 | D4 - C#4 | A3 - D4 | B3 - D4 | C#4 D4 C#4 | D4 A4 E5',
         harp: 'mp [1 5] [8 10] [8 5] | % | [0 5] [8 10] [8 5] | [1 5] [8 10] [8 10] | [1 5] [8 10] [8 5] | % | [1 5] [7 10] [7 5] | [1 5] [8 10] [12 15]',
-        pad: 'pp * | * | * | * - * | p * | * | * | *',
+        pad: 'p * | * | * | * - * | mp * | * | * | *',
         bass: 'mp . | . | . | . | 1 | 1 | 1 - 5 | 1'
       },
       // dawn: the lullaby in full, Wren's theme walking beside it
       III: {
         chords: 'D | Gmaj7 | Bm | A | $LH2 $LH3 $LH2',
-        lead: 'f $LULL+12',
+        lead: 'mf $LULL+12',
         box: 'mf $LULL',
-        flute: 'f $LULL',
+        flute: 'mf $LULL',
         brass: 'mf $WREN-12',
         strings: 'mp $WREN-12',
         harp: 'mf [1 5] [8 10] [12 10] | % | % | % | % | % | [1 5] [7 10] [12 10] | [1 5] [8 10] [12 15] | [1 5] [8 10] [12 10] | % | [0 5] [8 10] [12 10] | [1 5] [8 10] [8 10] | [1 5] [8 10] [12 10] | % | [1 5] [7 10] [12 10] | [1 5] [8 10] [12 15]',
-        pad: 'mf * | * | * | * | * | * | * | * | * | * | * | * - * | * | * | * | *',
+        pad: 'mp * | * | * | * | * | * | * | * | * | * | * | * - * | * | * | * | *',
         bass: 'mf 1 [- 1] 5 | 1 - 5 | 1 [- 1] 5 | 1 - 3 | 1 [- 1] 5 | 1 - 5 | 1 [- 1] 5 | D2 - C#2 | 1 [- 1] 5 | 1 - 5 | 0 | 1 - 1 | 1 [- 1] 5 | 1 - 5 | 1 [- 1] 5 | 1',
-        drums: 'mf c+b x x | d x [x x] | d x x | d [x x] [s? s?] | b x x | d x [x x] | d x x | d [s? s?] [s s] | c+b x x | d x [x x] | d x x | d [x x] [s? s?] | b x x | d x [x x] | d [x x] [s? s] | [s s] [s s] [s s]'
+        drums: 'mp c+b x x | d x [x x] | d x x | d [x x] [s? s?] | b x x | d x [x x] | d x x | d [s? s?] [s s] | c+b x x | d x [x x] | d x x | d [x x] [s? s?] | b x x | d x [x x] | d [x x] [s? s] | [s s] [s s] [s s]'
       },
       // "...the dark is just a song": bars 6-8 of the lullaby, drawn out
       IV: {
@@ -1025,11 +1025,11 @@
       coda: {
         bpm: 76,
         chords: 'D | G | D | G | Bm | Em7 | G | A | D | G | D | G | Em7 | A7 | D | D',
-        box: 'mp F#4 - A4 | B4 - A4 | F#4 - A4 | D5 | B4 - D5 | E5 - D5 | B4 - A4 | A4 | F#4 - A4 | B4 - A4 | F#4 - A4 | D5 | E5 - D5 | B4 - C#5 | D5 | -',
-        flute: 'pp . | . | . | D4 A4 E5 | D5 | . | . | . | . | . | . | D4 A4 E5 | D5 | . | . | D4 A4 E5',
-        harp: 'p 1 5 10 | % | % | % | % | 1 7 10 | 1 5 10 | % | % | % | % | % | 1 7 10 | 1 7 10 | 1 5 10 | %',
-        pad: 'pp * | * | * | * | * | * | * | * | * | * | * | * | * | * | * | *',
-        bass: 'p 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1'
+        box: 'f F#4 - A4 | B4 - A4 | F#4 - A4 | D5 | B4 - D5 | E5 - D5 | B4 - A4 | A4 | F#4 - A4 | B4 - A4 | F#4 - A4 | D5 | E5 - D5 | B4 - C#5 | D5 | -',
+        flute: 'mp . | . | . | D4 A4 E5 | D5 | . | . | . | . | . | . | D4 A4 E5 | D5 | . | . | D4 A4 E5',
+        harp: 'mf 1 5 10 | % | % | % | % | 1 7 10 | 1 5 10 | % | % | % | % | % | 1 7 10 | 1 7 10 | 1 5 10 | %',
+        pad: 'mp * | * | * | * | * | * | * | * | * | * | * | * | * | * | * | *',
+        bass: 'mf 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1'
       }
     },
     order: ['I', 'II', 'III', 'IV', 'coda'],
@@ -1038,7 +1038,7 @@
 
   // ------------------------------------------------------------------ jingles
   jingle({
-    id: 'item', title: 'Found Something', meter: '3/4', bpm: 164,
+    id: 'item', title: 'Found Something', meter: '3/4', bpm: 164, gain: 1.26,
     voices: {
       lead: { patch: 'pulse25', vol: 0.5, rev: 0.3, dly: 0.15 },
       bell: { patch: 'glock', vol: 0.5, pan: 0.2, rev: 0.4, oct: 1 },
@@ -1060,7 +1060,7 @@
   });
 
   jingle({
-    id: 'glyph', title: 'A Glyph Learned', meter: '4/4', bpm: 120,
+    id: 'glyph', title: 'A Glyph Learned', meter: '4/4', bpm: 120, gain: 1.55,
     delay: { beats: 0.75, fb: 0.3 },
     voices: {
       bell: { patch: 'glock', vol: 0.5, pan: -0.15, rev: 0.5, dly: 0.3 },
@@ -1081,14 +1081,14 @@
   });
 
   jingle({
-    id: 'victory', title: 'A Light Restored', meter: '3/4', bpm: 144,
+    id: 'victory', title: 'A Light Restored', meter: '3/4', bpm: 144, gain: 1.17,
     voices: {
-      brass: { patch: 'brass', vol: 0.6, pan: 0.1, rev: 0.35 },
-      horn: { patch: 'brass', vol: 0.45, pan: -0.2, rev: 0.35 },
+      brass: { patch: 'brass', vol: 0.9, pan: 0.1, rev: 0.35 },
+      horn: { patch: 'brass', vol: 0.6, pan: -0.2, rev: 0.35 },
       bell: { patch: 'glock', vol: 0.4, pan: 0.3, rev: 0.45 },
       pad: { patch: 'strings', vol: 0.3, rev: 0.4, base: 'A3' },
-      bass: { patch: 'bass', vol: 0.55, base: 'A1' },
-      timp: { kit: true, vol: 0.7, rev: 0.25 }
+      bass: { patch: 'bass', vol: 0.45, base: 'A1' },
+      timp: { kit: true, vol: 0.6, rev: 0.25 }
     },
     sections: {
       // a call on D, then bar 2 and bars 7-8 of the lullaby
@@ -1106,7 +1106,7 @@
   });
 
   jingle({
-    id: 'gameover', title: 'The Light Gutters', meter: '3/4', bpm: 90,
+    id: 'gameover', title: 'The Light Gutters', meter: '3/4', bpm: 90, gain: 1.9,
     voices: {
       box: { patch: 'musicbox', vol: 0.65, pan: 0.1, rev: 0.55, dly: 0.25, oct: 1 },
       harp: { patch: 'harp', vol: 0.4, pan: -0.2, rev: 0.4, base: 'G2' },
@@ -1127,7 +1127,7 @@
   });
 
   jingle({
-    id: 'heartup', title: 'A Stronger Flame', meter: '3/4', bpm: 180,
+    id: 'heartup', title: 'A Stronger Flame', meter: '3/4', bpm: 180, gain: 1.45,
     voices: {
       flute: { patch: 'flute', vol: 0.7, rev: 0.35 },
       bell: { patch: 'glock', vol: 0.45, pan: 0.25, rev: 0.45 },

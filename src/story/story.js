@@ -49,8 +49,8 @@
     // The night has five movements; most villagers have something to say in each.
     phase() {
       if (G.flag('dawn')) return 'dawn';
-      if (G.flag('gale')) return 'night3';
-      if (G.flag('rime')) return 'night2';
+      if (G.flag('ward2')) return 'night3';
+      if (G.flag('ward1')) return 'night2';
       if (G.flag('wick')) return 'night1';
       return 'dusk';
     },

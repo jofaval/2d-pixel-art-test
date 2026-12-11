@@ -387,7 +387,7 @@
   };
 
   paint[T.WATER] = () => 0;
-  paint[T.SHALLOW] = (x, y) => ((x + y) & 1 && U.vnoise(x / 9, y / 9, 121) > 0.35 ? c.wa3 : 0);
+  paint[T.SHALLOW] = (x, y) => ((x + y) & 1 ? (U.hash2(x >> 1, y >> 1, 122) > 0.93 ? c.wa5 : c.wa3) : U.vnoise(x / 7, y / 7, 121) > 0.62 ? c.wa4 : 0);
 
   // ---------------------------------------------------------------- ground details ("stamps")
   const STAMPS = {
