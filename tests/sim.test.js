@@ -93,6 +93,43 @@ test('falling in battle: the tonic catches you once, then the night starts again
   assert.strictEqual(G.world.id, 'woods');
 });
 
+test('falling costs no more than the walk from the last door, or from the last lamp lit', () => {
+  const fall = () => {
+    G.state.tonics = 0;
+    G.state.hp = 1;
+    G.player.inv = 0;
+    assert.ok(G.player.hurt(1, G.player.x + 10, G.player.y));
+    h.step(5);
+    assert.strictEqual(G.game.mode, 'dead');
+    h.step(160);
+    h.tap('act', 20);
+    assert.strictEqual(G.game.mode, 'play');
+  };
+  endgameState();
+  G.game.travel('athenaeum', { link: '1' });
+  h.step(40);
+  h.skip();
+  const door = [G.player.x, G.player.y];
+  // never rested, never lit a lamp: the hero still wakes inside the Athenaeum, not back in the village
+  G.player.place(24 * 16, 34 * 16, 'up');
+  h.step(2);
+  fall();
+  assert.strictEqual(G.world.id, 'athenaeum');
+  assert.ok(Math.hypot(G.player.x - door[0], G.player.y - door[1]) < 4, 'should wake at the door');
+  // lighting the lamp by the great doors is enough; there is no need to rest at it as well
+  const lamp = G.world.find((e) => e.type === 'lamp');
+  G.player.place(lamp.x, lamp.y + 12, 'up');
+  h.step(2);
+  lamp.interact();
+  assert.ok(lamp.lit);
+  G.player.place(24 * 16, 34 * 16, 'up');
+  h.step(2);
+  fall();
+  assert.strictEqual(G.world.id, 'athenaeum');
+  assert.ok(Math.hypot(G.player.x - lamp.x, G.player.y - (lamp.y + 12)) < 4, 'should wake beside the lamp');
+  assert.ok(G.world.find((e) => e.type === 'lamp').lit, 'and the lamp stays lit');
+});
+
 test('pits and deep water cost half a heart and return the hero to safe ground', () => {
   endgameState();
   G.game.travel('heights', { link: '1' });

@@ -312,8 +312,8 @@
     const def = KINDS[kind];
     if (!def) throw new Error('Unknown enemy: ' + kind);
     const e = {
-      type: 'enemy', kind, def, x, y, hx: x, hy: y, z: 0, hp: def.hp, maxHp: def.hp, box: def.box, hurtbox: def.hurt, solid: !!def.solid,
-      state: 'idle', t: U.rrange(0.2, 1.2), seed: Math.random(), group: o.group || null, held: !!o.held, auto: null,
+      type: 'enemy', kind, def, x, y, hx: x, hy: y, z: 0, hp: o.hp || def.hp, maxHp: o.hp || def.hp, box: def.box, hurtbox: def.hurt, solid: !!def.solid,
+      state: 'idle', t: U.rrange(0.2, 1.2), seed: Math.random(), group: o.group || null, held: !!o.held, auto: null, rising: o.group === 'minion' ? 0.6 : 0,
       frozen: 0, burn: 0, burnTick: 0, kbx: 0, kby: 0, flash: 0, stun: 0, spr: null, flip: false, oy: 0, alpha: 1, dir: 'down', walk: 0, blinkCd: 0,
       invuln: false, passive: false, tell: false, guard: false, low: !def.fly,
 
@@ -337,6 +337,14 @@
           return;
         }
         if (G.script.busy) return;
+        // Anything a boss calls up takes a moment to gather itself, and is harmless until it has.
+        if (this.rising > 0) {
+          this.rising -= dt;
+          AI[def.ai](this, 0);
+          this.state = 'idle';
+          this.t = Math.max(this.t, 0.3);
+          return;
+        }
         if (Math.abs(this.kbx) + Math.abs(this.kby) > 4) {
           G.world.move(this, this.kbx * dt, this.kby * dt, def.fly ? 'fly' : 'ground');
           this.kbx *= 0.84;
@@ -384,6 +392,7 @@
             sfx('clang', { vol: 0.5 });
             G.fx.sparks((this.x + h.x) / 2, (this.y - 8 + h.y) / 2, 4);
           }
+          h.blocked = true;
           return this.held && k === 'kindle';
         }
         const dx = this.x - h.x;
@@ -402,6 +411,7 @@
               G.setFlag('hint:hollow');
               G.toast('Its shield turns the blow. Wait for the lunge, then strike \u2014 or make it hold still.');
             }
+            h.blocked = true;
             return true;
           }
         }
@@ -412,6 +422,7 @@
             G.setFlag('hint:immune:' + this.kind);
             G.toast(k === 'kindle' ? 'Flame only feeds it. Try another word.' : 'It shrugs off the cold. Try another word.');
           }
+          h.blocked = true;
           return true;
         }
         let dmg = h.dmg || 0;
@@ -493,7 +504,7 @@
         if (!hidden) G.drawShadow(ctx, x, y, def.big ? 22 : 10);
         const dx = x - (s.width >> 1) + (this.tell && G.frame % 4 < 2 ? 1 : 0);
         const dy = y - s.height + 2 - Math.round(this.z) + this.oy + (def.ai === 'caster' || def.ai === 'knight' ? 0 : 0);
-        ctx.globalAlpha = this.alpha;
+        ctx.globalAlpha = this.rising > 0 ? (1 - this.rising / 0.6) * (G.frame % 4 < 2 ? 1 : 0.55) : this.alpha;
         let img = s;
         if (this.flash > 0) img = G.silhouette(s, 'wh0');
         else if (this.tell && G.frame % 8 < 4) img = G.silhouette(s, def.gloam ? 'vi5' : 're5');

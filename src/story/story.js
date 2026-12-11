@@ -396,7 +396,7 @@
         if (story.onGateLamp) story.onGateLamp(lamp);
       } else if (!G.flag('hint:rest')) {
         G.setFlag('hint:rest');
-        G.toast('A lit waylamp is a safe place. Rest there to heal and save.');
+        G.toast('A lamp you have lit is where you wake if you fall. Rest at it to heal and save.');
       }
     },
     lampGate(lamp) {

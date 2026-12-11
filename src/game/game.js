@@ -139,6 +139,8 @@
         G.fx.clear();
         G.world.load(to, arrive);
         G.state.at = Object.assign({ map: to }, arrive);
+        // Falling never costs more than the walk from the last door or the last lamp, whichever was nearer in time.
+        G.state.respawn = Object.assign({}, G.state.at);
         game.save(true);
         game.fadeDir = -1;
         game.mode = prev === 'script' ? 'script' : 'play';
@@ -233,6 +235,9 @@
     },
 
     onLampLit(lamp) {
+      // A lamp you have lit is a lamp you come back to, whether or not you stopped to rest at it.
+      const p = G.player;
+      G.state.respawn = { map: G.world.id, x: Math.round(p.safeX), y: Math.round(p.safeY), dir: 'down' };
       if (G.story.onLamp) G.story.onLamp(lamp);
       game.checkTriggers();
     },

@@ -302,6 +302,12 @@
         }
         if (!tracks.length) G.text(ctx, 'No sound device.', 165, 106, { color: 'st3' });
         G.text(ctx, G.input.label('act') + ' play    ' + G.input.label('magic') + ' back', 158, 163, { color: 'st2' });
+        // The score's particulars, for the curious.
+        const cur = tracks[this.track];
+        if (cur && cur.key) {
+          G.text(ctx, cur.key, 308, 89, { align: 'right', color: 'st3' });
+          G.text(ctx, cur.meter + '   ' + Math.round(cur.bpm) + ' bpm', 308, 163, { align: 'right', color: 'st3' });
+        }
       }
     },
   });

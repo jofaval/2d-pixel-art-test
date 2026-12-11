@@ -43,14 +43,15 @@
 
     toast(text) {
       if (ui.toasts.length && ui.toasts[ui.toasts.length - 1].text === text) return;
-      ui.toasts.push({ text, t: 0 });
+      // Long hints stay up long enough to be read with half an eye on a fight.
+      ui.toasts.push({ text, t: 0, life: U.clamp(1.6 + text.replace(/\{[^}]*\}/g, '').length * 0.05, 3.2, 7) });
       if (ui.toasts.length > 3) ui.toasts.shift();
     },
 
     update() {
       if (ui.toasts.length) {
         ui.toasts[0].t += G.DT;
-        if (ui.toasts[0].t > 3.2) ui.toasts.shift();
+        if (ui.toasts[0].t > ui.toasts[0].life) ui.toasts.shift();
       }
     },
 
@@ -172,7 +173,7 @@
     drawToasts(ctx) {
       const t = ui.toasts[0];
       if (!t || G.dialog.active || G.game.mode === 'pause' || (G.cine && G.cine.active)) return;
-      const a = U.clamp(Math.min(t.t / 0.2, (3.2 - t.t) / 0.4), 0, 1);
+      const a = U.clamp(Math.min(t.t / 0.2, (t.life - t.t) / 0.4), 0, 1);
       const lines = G.font.wrap(t.text, 250);
       const w = Math.max.apply(null, lines.map((l) => G.font.measure(l))) + 14;
       const h = lines.length * 10 + 7;

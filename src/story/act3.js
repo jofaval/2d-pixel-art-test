@@ -85,6 +85,9 @@
     yield S.say('Lys', 'Wren. There is a fourth word. He begged the Keepers for it and they could not give it to him, because it can not be taken. It can only be handed over.');
     yield S.say('Lys', 'So. Here. It is the light you give away.');
     yield* story.learn(S, 'dawn', 'DAWN', 'The fourth glyph: a radiance that unmakes the Gloam. It spends nearly all the Lumen you carry \u2014 but Lys is feeding the lantern now. Stand close to the dark, and give it away.');
+    // Her light mends what the duel cost; and should the dark win a round, the King stays fallen.
+    G.state.hp = G.state.hearts * 2;
+    G.setFlag('kingFell');
     king.hideBar = true;
     G.spawnGloam(lamp.x, lamp.y + 30);
     yield S.shake(5);

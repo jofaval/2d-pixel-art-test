@@ -106,16 +106,36 @@
     }, o.extra || {});
   }
 
+  // A boss learns. Each opening forced on it by a glyph is shorter than the last (100%, 60%, 30%), and it needs
+  // about six seconds left alone to forget one. Glyphs stay good openers without ever becoming a lock.
+  G.wearOff = function (boss, seconds) {
+    const now = G.time;
+    const wary = Math.max(0, (boss.wary || 0) - (now - (boss.waryAt === undefined ? now : boss.waryAt)) / 6);
+    boss.wary = Math.min(2, wary + 1);
+    boss.waryAt = now + seconds;
+    const k = wary < 0.5 ? 1 : wary < 1.5 ? 0.6 : 0.3;
+    if (k < 1 && !G.flag('hint:wary')) {
+      G.setFlag('hint:wary');
+      G.toast('It is ready for that now. The same word holds it less each time; give it a while to forget.');
+    }
+    return seconds * k;
+  };
+
   const BOSS = {};
 
   // ---------------------------------------------------------------- the Thornmother
-  function vine(boss, tx, ty, delay, style) {
+  // `lead`: choose the target only when the warning begins, and aim where the hero is heading.
+  function vine(boss, tx, ty, delay, style, lead) {
     const x0 = boss.x;
     const y0 = boss.y - 6;
-    const a = Math.atan2(ty - y0, tx - x0);
-    const len = U.clamp(Math.hypot(tx - x0, ty - y0) + 34, 60, 190);
+    const aim = (e, ax, ay) => {
+      const a = Math.atan2(ay - y0, ax - x0);
+      const len = U.clamp(Math.hypot(ax - x0, ay - y0) + 34, 60, 190);
+      e.x1 = x0 + Math.cos(a) * len;
+      e.y1 = y0 + Math.sin(a) * len;
+    };
     const e = {
-      type: 'vine', layer: 'flat', x: x0, y: y0, x1: x0 + Math.cos(a) * len, y1: y0 + Math.sin(a) * len, t: -delay, cull: 9999, reach: 0, burnt: false,
+      type: 'vine', layer: 'flat', x: x0, y: y0, x1: x0, y1: y0 + 60, t: -delay, cull: 9999, reach: 0, burnt: false, was: null,
       get hurtbox() {
         const ex = this.x + (this.x1 - this.x) * this.reach;
         const ey = this.y + (this.y1 - this.y) * this.reach;
@@ -123,6 +143,14 @@
       },
       update() {
         if (G.script.busy) return;
+        const hero = G.player;
+        if (lead && this.t < 0 && this.t + G.DT >= 0) {
+          // three quarters of a second from now, give or take, is when it lands
+          const vx = this.was ? U.clamp((hero.x - this.was[0]) / G.DT, -80, 80) : 0;
+          const vy = this.was ? U.clamp((hero.y - this.was[1]) / G.DT, -80, 80) : 0;
+          aim(this, hero.x + vx * 0.75, hero.y + vy * 0.75);
+        }
+        this.was = [hero.x, hero.y];
         this.t += G.DT;
         const t = this.t;
         if (t < 0.7) this.reach = 0;
@@ -201,6 +229,7 @@
         ctx.drawImage(tip, Math.round(this.x + ux * len - 5), Math.round(this.y + uy * len - 5));
       },
     };
+    aim(e, tx, ty);
     return G.world.add(e);
   }
 
@@ -210,7 +239,7 @@
     });
     Object.assign(e, {
       box: [-15, -11, 30, 13], solid: true, hurtbox: [-19, -42, 38, 42], barCol: 'gr3', barHi: 'gr5',
-      round: 0, bloom: 0, summoned: 0,
+      round: 0, bloom: 0, summoned: 0, grace: 0,
       update() {
         const dt = G.DT;
         if (this.flash > 0) this.flash -= dt;
@@ -229,6 +258,7 @@
           if (this.bloom <= 0) {
             this.state = 'idle';
             this.t = 1;
+            this.grace = 0.7;
             sfx('door', { pitch: 1.4, vol: 0.5 });
           }
         } else if (this.state === 'idle' && this.t <= 0) {
@@ -243,8 +273,10 @@
             }
             this.t = 1.2;
           } else if (step === 0 || step === 2) {
+            // In her fury the last lash of each volley leads its mark: running in circles stops being enough,
+            // and the cracks in the floor have to be read.
             const n = rage ? 4 : 2;
-            for (let i = 0; i < n; i++) vine(this, p.x + U.rrange(-18, 18) * (i ? 1 : 0), p.y + U.rrange(-18, 18) * (i ? 1 : 0), i * 0.28);
+            for (let i = 0; i < n; i++) vine(this, p.x + U.rrange(-18, 18) * (i ? 1 : 0), p.y + U.rrange(-18, 18) * (i ? 1 : 0), i * 0.28, null, rage && i === n - 1);
             this.t = 2.3 + n * 0.25;
             this.tell = 0.7;
           } else if (step === 1) {
@@ -268,7 +300,10 @@
           }
         }
         if (this.tell > 0) this.tell -= dt;
-        if (U.overlap(this.x - 14, this.y - 22, 28, 24, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 10);
+        if (this.grace > 0) this.grace -= dt;
+        // Her thorns only bite while the bud is shut: an open heart is safe to stand against, and a blade's
+        // own momentum must never be what hurts the one swinging it.
+        if (this.bloom <= 0 && this.grace <= 0 && U.overlap(this.x - 14, this.y - 22, 28, 24, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 10);
       },
       onHit(h) {
         if (!this.awake || this.dying) return false;
@@ -437,7 +472,7 @@
     const e = G.bossBase('tollmaw', x, y, { hp: 44, sub: 'the bell that swallowed its ringer', wakeRow: s.wakeRow || 14, gloam: true });
     Object.assign(e, {
       box: [-13, -9, 26, 11], hurtbox: [-19, -40, 38, 42], barCol: 'au2', barHi: 'au4',
-      vx: 0, vy: 0, exposed: 0, iced: 0, round: 0, walk: 0, tolls: 0, lift: 0, raged: false, side: 1, tell: false,
+      vx: 0, vy: 0, exposed: 0, iced: 0, round: 0, walk: 0, tolls: 0, lift: 0, raged: false, side: 1, tell: false, grace: 0,
       update() {
         const dt = G.DT;
         if (this.flash > 0) this.flash -= dt;
@@ -460,12 +495,14 @@
           for (const sx of [-120, 120]) G.fx.gloam(G.spawnEnemy('mistling', this.x + sx * 0.8, this.y + 20, { group: 'minion' }).x, this.y + 14, 10);
         }
         this.tell = false;
+        if (this.grace > 0) this.grace -= dt;
         if (this.state === 'stunned') {
           this.exposed -= dt;
           this.lift = Math.min(1, this.lift + dt * 6);
           if (this.exposed <= 0) {
             this.state = 'idle';
             this.t = 0.5;
+            this.grace = 0.8;
           }
         } else {
           this.lift = Math.max(0, this.lift - dt * 5);
@@ -544,16 +581,19 @@
             }
           }
         }
-        if (this.state !== 'charge' && this.exposed <= 0 && U.overlap(this.x - 13, this.y - 16, 26, 18, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 8);
+        // Coming round, it needs a moment to gather itself: whoever was under the bell gets that long to step clear.
+        if (this.state !== 'charge' && this.exposed <= 0 && this.grace <= 0 && U.overlap(this.x - 13, this.y - 16, 26, 18, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 8);
       },
       onHit(h) {
         if (!this.awake || this.dying) return false;
         const k = h.kind;
         if (k === 'rime') {
           if (this.exposed <= 0 && this.state !== 'charge') {
+            // The same trick holds a little less each time, until it has had a while to forget it.
+            const hold = G.wearOff(this, 2.5);
             this.state = 'stunned';
-            this.exposed = 2.5;
-            this.iced = 2.5;
+            this.exposed = hold;
+            this.iced = hold;
             sfx('freeze');
             G.fx.frost(this.x, this.y - 6, 20);
             if (!G.flag('hint:tollice')) {
@@ -572,6 +612,7 @@
               G.toast('The bell turns every blow. Let it ram something solid \u2014 or freeze its legs.');
             }
           }
+          h.blocked = true;
           return true;
         }
         this.hitSpark(h);
@@ -628,7 +669,8 @@
         if (this.flash > 0) this.flash -= dt;
         if (this.dying) return this.updateDeath();
         if (!this.awake) {
-          this.tryWake();
+          if (this.fallen) this.tryRise();
+          else this.tryWake();
           return;
         }
         if (G.script.busy || this.state === 'sleep' || this.state === 'kneel') return;
@@ -650,7 +692,8 @@
             if (due) {
               this.summoned++;
               sfx('boss_roar', { pitch: 1.3, vol: 0.6 });
-              for (const sx of [-70, 70]) G.fx.gloam(G.spawnEnemy(cfg.summon, this.x + sx, this.y + 30, { group: 'minion' }).x, this.y + 20, 12);
+              // Called up in haste, these are thinner than the ones that stand in the halls: one full combo fells them.
+              for (const sx of [-70, 70]) G.fx.gloam(G.spawnEnemy(cfg.summon, this.x + sx, this.y + 30, { group: 'minion', hp: 4 }).x, this.y + 20, 12);
               this.t = 1;
             } else if (this.count % 3 === 0 && cfg.special) {
               const sp = cfg.special[(this.count / 3) % cfg.special.length | 0];
@@ -767,11 +810,43 @@
             this.begin('slashTell', 0.34);
           }
         } else if (OPEN[st] && this.t <= 0) this.begin('idle', rage ? 0.35 : 0.7);
-        if (!OPEN[st] && st !== 'leap' && st !== 'blinkOut' && st !== 'blinkIn' && st !== 'lunge' && U.overlap(this.x - 9, this.y - 16, 18, 18, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 8);
+        // A swordsman's armour does not burn to the touch: only his blade hurts. But he is not air either: he
+        // shoulders the hero aside, a little slower than the hero walks. So he can be pushed past, though never
+        // in time to dodge a cut; for that it takes a roll or the wind. And he can never pin anyone in a corner.
+        if (st !== 'leap' && st !== 'blinkOut' && st !== 'blinkIn' && st !== 'lunge' && p.state !== 'roll' && p.state !== 'dash' && !p.deadState) {
+          const ox = p.x - this.x;
+          const oy = p.y - 3 - (this.y - 3);
+          const od = Math.hypot(ox, oy);
+          if (od < 12) {
+            const v = U.dirVec[p.dir];
+            const nx = od > 0.5 ? ox / od : -v[0];
+            const ny = od > 0.5 ? oy / od : -v[1];
+            const push = Math.min(12 - od, 1);
+            G.world.move(p, nx * push, ny * push, 'ground');
+          }
+        }
       },
       begin(state, t) {
         this.state = state;
         this.t = t;
+      },
+      // The duel is already won: the hero fell to the Gloam and has come back for it.
+      tryRise() {
+        const p = G.player;
+        if (G.script.busy || p.y >= this.wakeRow * TS) return;
+        this.awake = true;
+        const lamp = G.world.find((o) => o.type === 'everlamp');
+        G.script.run(function* (S) {
+          G.world.each('gate', (g) => g.raise && g.raise());
+          S.music(null, { fade: 0.6 });
+          yield 0.7;
+          yield S.shake(5);
+          sfx('boss_roar', { pitch: 0.5 });
+          G.spawnGloam(lamp.x, lamp.y + 30);
+          yield 0.9;
+          S.music('king');
+          G.toast('Stand beside the Gloam and cast Dawn with ' + G.input.label('magic') + '. Slain gloamlings drop Lumen.');
+        });
       },
       onHit(h) {
         if (!this.awake || this.dying || this.state === 'kneel' || this.alpha < 0.6 || this.z > 8) return false;
@@ -779,14 +854,14 @@
         const open = !!OPEN[this.state];
         if (k === 'rime') {
           if (!open && this.state !== 'lunge') {
-            this.begin('frozen', 1.5);
+            this.begin('frozen', G.wearOff(this, 1.5));
             sfx('freeze');
             G.fx.frost(this.x, this.y - 16, 18);
           }
           return true;
         }
         if (k === 'gale' && !open) {
-          this.begin('stagger', 0.95);
+          this.begin('stagger', G.wearOff(this, 0.95));
           sfx('hit_heavy');
           G.fx.sparks(this.x, this.y - 20, 10, ['wh0', 'wa5', 'wa4']);
           this.damage(1);
@@ -801,6 +876,7 @@
               G.toast('Its guard is flawless. Strike after it strikes \u2014 or open it with Rime or Gale.');
             }
           }
+          h.blocked = true;
           return true;
         }
         const dmg = k === 'kindle' ? 3 : h.dmg || 1;
@@ -899,15 +975,18 @@
   G.BOSS.tarn = (x, y, s) =>
     duelist('tarn', x, y, { hp: 50, sub: 'he held the gate nine hundred years', wakeRow: s.wakeRow, spr: 'tarn', speed: 40, combo: 1, special: ['leap'], bar: ['re2', 're4'], glow: 're4', eye: 're5', light: 'ember' });
 
-  G.BOSS.king = (x, y, s) =>
-    duelist('king', x, y, { hp: 64, sub: 'Auren the Unsleeping', wakeRow: s.wakeRow, spr: 'king', speed: 48, combo: 2, special: ['hush', 'blink'], summon: 'hollow', bar: ['vi3', 'vi5'], glow: 'vi4', eye: 'vi5', light: 'gloam', music: 'king', finale: 'kingFalls' });
+  G.BOSS.king = (x, y, s) => {
+    const e = duelist('king', x, y, { hp: 64, sub: 'Auren the Unsleeping', wakeRow: s.wakeRow, spr: 'king', speed: 48, combo: 2, special: ['hush', 'blink'], summon: 'hollow', bar: ['vi3', 'vi5'], glow: 'vi4', eye: 'vi5', light: 'gloam', music: 'king', finale: 'kingFalls' });
+    if (G.flag('kingFell')) Object.assign(e, { fallen: true, state: 'kneel', hp: 1, finaleDone: true });
+    return e;
+  };
 
   // ---------------------------------------------------------------- the Gloam: only Dawn can touch it
   G.spawnGloam = function (x, y) {
     const e = G.bossBase('king', x, y, { hp: 3, sub: 'a thousand years of held breath', gloam: true });
     Object.assign(e, {
       title: 'The Gloam', awake: true, hideBar: false, state: 'idle', t: 2.2, barCol: 'vi2', barHi: 'vi4', hurtbox: [-46, -62, 92, 70], box: [-30, -12, 60, 16], solid: true,
-      round: 0, rise: 0, rain: [],
+      round: 0, rise: 0, rain: [], grace: 1.2,
       update() {
         const dt = G.DT;
         if (this.flash > 0) this.flash -= dt;
@@ -949,7 +1028,8 @@
             this.t = 2.2;
           }
         }
-        if (U.overlap(this.x - 34, this.y - 20, 68, 26, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 10);
+        if (this.grace > 0) this.grace -= dt;
+        else if (U.overlap(this.x - 34, this.y - 20, 68, 26, p.x - 4, p.y - 10, 8, 10)) p.hurt(1, this.x, this.y - 10);
       },
       onHit(h) {
         if (this.state === 'done') return false;
@@ -1001,7 +1081,17 @@
       },
     });
     G.game.boss = e;
-    return G.world.add(e);
+    G.world.add(e);
+    // Whoever is standing where it rises is carried clear of it, never caught inside.
+    const p = G.player;
+    if (p && U.overlap(x - 38, y - 22, 76, 34, p.x - 5, p.y - 11, 10, 12)) {
+      let ny = y + 14;
+      while (ny < y + 90 && G.world.blocked(p.x - 5, ny - 7, 10, 8, p, 'walk')) ny += 2;
+      p.y = p.safeY = ny;
+      p.safeX = p.x;
+      G.fx.gloam(p.x, p.y - 8, 10);
+    }
+    return e;
   };
 
   G.things.everlamp = function (s) {

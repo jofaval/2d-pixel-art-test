@@ -11,9 +11,11 @@
   };
 
   // Deliver a hit to everything overlapping a rectangle. `info.kind` is 'sword' or a glyph name.
-  // Returns the number of things that reported a solid impact.
+  // Returns the number of things that reported a solid impact; `info.landed` counts those that were not
+  // turned aside (a target sets `info.blocked` when its guard, shell or immunity stops the blow).
   G.strike = function (x, y, w, h, info, seen) {
     let solid = 0;
+    info.landed = 0;
     const ents = G.world.ents;
     for (let i = 0; i < ents.length; i++) {
       const e = ents[i];
@@ -22,7 +24,11 @@
       const r = G.rectOf(e);
       if (!U.overlap(x, y, w, h, r[0], r[1], r[2], r[3])) continue;
       if (seen) seen.add(e);
-      if (e.onHit(info)) solid++;
+      info.blocked = false;
+      if (e.onHit(info)) {
+        solid++;
+        if (!info.blocked) info.landed++;
+      }
     }
     return solid;
   };
@@ -377,11 +383,13 @@
         const w = v[0] ? reach * 2 : half * 2;
         const h = v[1] ? reach * 2 : half * 2;
         const dmg = (G.state.sword || 1) * (a.n === 2 ? 2 : 1);
-        const solid = G.strike(cx - w / 2, cy - h / 2, w, h, { kind: 'sword', dmg, x: this.x, y: this.y - 6, dir: this.dir, heavy: a.n === 2 }, a.seen);
+        const blow = { kind: 'sword', dmg, x: this.x, y: this.y - 6, dir: this.dir, heavy: a.n === 2 };
+        const solid = G.strike(cx - w / 2, cy - h / 2, w, h, blow, a.seen);
         if (solid) {
           G.game.hitstop = a.n === 2 ? 6 : 3;
           G.world.shake = Math.max(G.world.shake, a.n === 2 ? 3 : 1.6);
-          this.gainLumen(0.5 * solid);
+          // Lumen comes back with every blow that lands; one that rings off a shield gives nothing.
+          this.gainLumen(0.5 * blow.landed);
         }
       }
       if (G.input.pressed('act') && f > 0.35) this.queued = true;

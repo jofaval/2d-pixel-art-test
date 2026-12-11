@@ -46,7 +46,8 @@
     st.glyphs.sort((a, b) => G.GLYPH_ORDER.indexOf(a) - G.GLYPH_ORDER.indexOf(b));
     st.glyph = glyph;
     st.lumen = st.lumenMax;
-    G.setFlag(glyph);
+    // 'dawn' as a flag means morning has come, which is the ending's to declare, not the glyph's.
+    if (glyph !== 'dawn') G.setFlag(glyph);
     yield* S.give(G.spr.ui.glyph[glyph], title, text, 'glyph');
   }
   story.learn = learn;
