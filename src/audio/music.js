@@ -283,13 +283,14 @@
           c.chord = { name: c.chord.name, root: (c.chord.root + tr + 120) % 12, q: c.chord.q, bass: (c.chord.bass + tr + 120) % 12 };
         });
       }
-      const parts = {}, events = [];
+      const parts = {}, barsOf = {}, events = [];
       voices.forEach(function (v, vi) {
         if (raw[v.name] == null) return;
         const w = where + '/' + v.name;
         const bars = parseBars(raw[v.name], v.kit ? 'kit' : 'note', lib, w);
         if (nbars && bars.length !== nbars) fail(w, bars.length + ' bars, but the section has ' + nbars);
         nbars = bars.length;
+        barsOf[v.name] = bars.length;
         const sheet = (parts[v.name] = []);
         walkBars(bars, grid, w).forEach(function (e) {
           const t = swung(e.t) * stepSec;
@@ -316,7 +317,7 @@
       });
       if (!nbars) fail(where, 'empty section');
       events.sort(function (a, b) { return a.t - b.t; });
-      return { name: name, bars: nbars, steps: nbars * grid, dur: nbars * grid * stepSec, stepSec: stepSec, events: events, parts: parts, chords: line };
+      return { name: name, bars: nbars, steps: nbars * grid, dur: nbars * grid * stepSec, stepSec: stepSec, events: events, parts: parts, barsOf: barsOf, chords: line };
     }
 
     // Swing delays every second swing unit (default: off-beat eighths of the grid step).

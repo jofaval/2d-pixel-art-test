@@ -454,7 +454,7 @@
       } else if (g === 'rime') {
         sfx('rime');
         G.shoot({
-          x: this.x + v[0] * 9, y: this.y - 2 + v[1] * 7, vx: v[0] * 135, vy: v[1] * 135, kind: 'rime', from: 'player', dmg: 0, life: 0.62, r: 9, pierce: true, wide: true,
+          x: this.x + v[0] * 9, y: this.y - 2 + v[1] * 7, vx: v[0] * 135, vy: v[1] * 135, kind: 'rime', from: 'player', dmg: 0, life: 0.7, r: 9, pierce: true, wide: true,
           frames: G.spr.fx.frost, lightC: 'frost', lightR: 40,
           trail: (s) => G.fx.spawn({ x: s.x + U.rrange(-9, 9), y: s.y - s.z + U.rrange(-6, 6), vy: 8, life: 0.45, cols: ['wh0', 'bl5', 'bl4', 'bl3'], layer: 'glow' }),
           tick(s) {

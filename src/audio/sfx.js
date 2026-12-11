@@ -518,7 +518,7 @@
       airLayer(b, 'pink', 'bandpass', 900, 1400, 0.6, 0.03, 0.08, 0.15, 0.2, 0.8);
       b.every(function (t) {
         const big = b.K.rnd() < 0.12;
-        shot(b.K, b.out, { t: t, n: 'white', bp: b.rnd(1400, 4200), q: 0.7, a: 0.002, d: big ? 0.03 : 0.012, v: big ? b.rnd(0.8, 1.4) : b.rnd(0.15, 0.6) });
+        shot(b.K, b.out, { t: t, n: 'white', bp: b.rnd(1400, 4200), q: 0.7, a: 0.002, d: big ? 0.03 : 0.012, v: big ? b.rnd(0.5, 0.9) : b.rnd(0.15, 0.5) });
         if (big) shot(b.K, b.out, { t: t, f: b.rnd(160, 260), f2: 90, a: 0.002, d: 0.04, v: 0.04 });
         return b.rnd(0.03, 0.28);
       }, 0.1);

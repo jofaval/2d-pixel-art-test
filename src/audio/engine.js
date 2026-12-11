@@ -40,12 +40,19 @@
   const warned = {};
   const state = {
     inited: false, unlocked: false, failed: false, ctx: null, mix: null, timer: null,
-    player: null, jingles: [], bed: null, bedId: null,
+    player: null, jingles: [], bed: null, bedId: null, dying: [],
     muffled: false, hidden: false, hideTimer: null, duckUntil: 0,
     sfxLast: {}, sfxLive: [], sfxExtras: []
   };
 
   function noop() {}
+
+  // Timers must never keep a Node process (the test runner) alive.
+  function later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    if (id && id.unref) id.unref();
+    return id;
+  }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   function hz(f) { return clamp(f, 20, 18000); }
@@ -683,12 +690,12 @@
     this.rev.gain.setTargetAtTime(level, now, dur / 4);
   };
 
+  // Fades out; tick() tears the graph down once the audio clock has passed disposeAt.
   Player.prototype.stop = function (now, fade) {
-    const self = this;
     this.stopped = true;
     glide(this.out.gain, 0, now, fade);
     glide(this.rev.gain, 0, now, fade);
-    setTimeout(function () { self.dispose(); }, (fade + 0.4) * 1000);
+    this.disposeAt = now + fade + 0.4;
   };
 
   Player.prototype.dispose = function () {
@@ -952,11 +959,10 @@
   };
 
   Bed.prototype.stop = function (now, fade) {
-    const self = this;
     this.dead = true;
     glide(this.out.gain, 0, now, fade);
     glide(this.revOut.gain, 0, now, fade);
-    setTimeout(function () { self.dispose(); }, (fade + 0.3) * 1000);
+    this.disposeAt = now + fade + 0.3;
   };
 
   Bed.prototype.dispose = function () {
@@ -1019,11 +1025,15 @@
     if (state.muffled) applyMuffle(state.mix, true, state.ctx.currentTime);
     state.ctx.onstatechange = reconcile;
     state.timer = setInterval(tick, TICK_MS);
+    if (state.timer && state.timer.unref) state.timer.unref();
   }
 
   function swapMusic(id, fade) {
     const now = state.ctx.currentTime, old = state.player;
-    if (old) old.stop(now, fade);
+    if (old) {
+      old.stop(now, fade);
+      state.dying.push(old);
+    }
     state.player = null;
     if (id === null) return;
     const p = new Player(state.mix, defs.music[id], now + 0.06, false);
@@ -1034,7 +1044,10 @@
 
   function swapBed(id) {
     const now = state.ctx.currentTime;
-    if (state.bed) state.bed.stop(now, AMBIENCE_FADE);
+    if (state.bed) {
+      state.bed.stop(now, AMBIENCE_FADE);
+      state.dying.push(state.bed);
+    }
     state.bed = null;
     if (id === null) return;
     const b = new Bed(state.mix, defs.ambience[id], now + 0.02);
@@ -1064,6 +1077,13 @@
         js.splice(i, 1);
       }
     }
+    const dying = state.dying;
+    for (let i = dying.length - 1; i >= 0; i--) {
+      if (now >= dying[i].disposeAt) {
+        dying[i].dispose();
+        dying.splice(i, 1);
+      }
+    }
     if (state.sfxExtras.length) pruneExtras(now);
   }
 
@@ -1074,7 +1094,7 @@
     applyMaster();
     clearTimeout(state.hideTimer);
     if (state.hidden) {
-      state.hideTimer = setTimeout(function () {
+      state.hideTimer = later(function () {
         if (state.hidden && ctx.state === 'running') ctx.suspend();
       }, 150);
     } else if (state.unlocked && ctx.state !== 'running') {
@@ -1260,6 +1280,7 @@
   A._defs = defs;
   A._stats = stats;
   A._state = state;
+  A._tick = tick;
   A._lib = { shot: shot, shotFM: shotFM, mtof: mtof, prng: prng, clamp: clamp, PATCHES: PATCHES, DRUMS: DRUMS, Mixer: Mixer, Player: Player };
 
   A._sfx = function (id, o, build) {

@@ -259,7 +259,8 @@
       return v;
     },
 
-    // mode: 'walk' (water blocks, pits do not), 'ground' (water and pits block), 'fly' (only walls block)
+    // mode: 'walk' (water blocks, pits do not), 'ground' (water and pits block), 'fly' (only walls block),
+    // 'static' (like ground, but ignores movable things such as gates, blocks and people)
     blocked(x, y, w, h, self, mode) {
       const x1 = x + w - 0.01;
       const y1 = y + h - 0.01;
@@ -268,7 +269,7 @@
           const v = world.walkAt(cx * TS + 1, cy * TS + 1);
           if (v === 1) return true;
           if (v === 2 && mode !== 'fly') return true;
-          if (v === 3 && mode === 'ground') return true;
+          if (v === 3 && (mode === 'ground' || mode === 'static')) return true;
           const list = world.blocks.get(cy * world.w + cx);
           if (list && mode !== 'ghost') {
             for (const b of list) {
@@ -277,7 +278,7 @@
           }
         }
       }
-      if (mode !== 'ghost') {
+      if (mode !== 'ghost' && mode !== 'static') {
         for (const e of world.ents) {
           if (!e.solid || e === self || e.dead || !e.box) continue;
           const bx = e.x + e.box[0];
