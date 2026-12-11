@@ -148,8 +148,13 @@ test('the Hollow King and the Gloam can be beaten, and the morning comes only th
   // walk back in: the Gloam rises again, and three Dawns end it
   G.player.place(23 * TS + 8, 13 * TS + 11, 'up');
   G.world.snapCamera();
-  for (let i = 0; i < 600 && !(G.game.boss && !G.script.busy); i++) h.step(1);
+  for (let i = 0; i < 900 && !(G.game.boss && !G.script.busy); i++) {
+    if (G.dialog.active) G.input.tap('act');
+    h.step(1);
+  }
   assert.strictEqual(G.game.boss && G.game.boss.title, 'The Gloam');
+  const lys = G.world.find((e) => e.type === 'wick');
+  assert.ok(lys && lys.free, 'Lys should be at her father\'s side again, not back in the lantern');
   assert.ok(all('gate').some((g) => g.spec && g.spec.arena && g.solid), 'the hall should seal again');
   r = fight('king', { resume: true });
   assert.strictEqual(r.result, 'won', report(r));

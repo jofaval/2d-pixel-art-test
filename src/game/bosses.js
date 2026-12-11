@@ -835,15 +835,24 @@
         const p = G.player;
         if (G.script.busy || p.y >= this.wakeRow * TS) return;
         this.awake = true;
+        const self = this;
         const lamp = G.world.find((o) => o.type === 'everlamp');
         G.script.run(function* (S) {
           G.world.each('gate', (g) => g.raise && g.raise());
           S.music(null, { fade: 0.6 });
+          // Lys is where she was: out of the lantern, at her father's side
+          const wick = G.world.find((o) => o.type === 'wick');
+          if (wick) {
+            wick.free = { x: self.x - 14, y: self.y + 12 };
+            wick.speak = 99;
+          }
           yield 0.7;
+          yield S.say('Lys', 'Again, Wren. I am still here. So is the word.');
           yield S.shake(5);
           sfx('boss_roar', { pitch: 0.5 });
           G.spawnGloam(lamp.x, lamp.y + 30);
           yield 0.9;
+          if (wick) wick.speak = 0;
           S.music('king');
           G.toast('Stand beside the Gloam and cast Dawn with ' + G.input.label('magic') + '. Slain gloamlings drop Lumen.');
         });
