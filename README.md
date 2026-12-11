@@ -20,6 +20,8 @@ The repository root is the whole game, so any static host can serve it as it sta
 
 A first playthrough should take somewhere around an hour. The game saves whenever you rest at a lit waylamp and whenever you walk from one place to another; if you fall, you wake beside the last lamp you lit, or at the last door you came through.
 
+The game starts in English. Choose **Language** on the title screen or in **Options** to switch to Castellano (Spain); your choice is saved in the browser.
+
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Walk | Arrow keys / `W` `A` `S` `D` | Stick / D-pad |

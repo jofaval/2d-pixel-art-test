@@ -213,7 +213,7 @@ test('when the browser will not keep a save, the game says so instead of claimin
     assert.ok(/refusing/.test(said) && !/Progress saved/.test(said), 'should not claim to have saved: ' + said);
     // leaving from the menu warns once, then goes
     G.menu.open(4);
-    G.menu.sel = 4;
+    G.menu.sel = 5;
     h.tap('act', 2);
     assert.strictEqual(G.sceneName, 'game', 'the first press should only warn');
     assert.ok(G.menu.unsaved);
