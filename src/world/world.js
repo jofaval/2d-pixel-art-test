@@ -40,12 +40,12 @@
 
   G.THEMES = {
     village: { wall: 'garden', floor: 'garden', cliff: 'earth', base: 'g', tree: ['tree1', 'tree2', 'tree3', 'tree1', 'tree2', 'tree3', 'treeGold', 'treeRust'], bush: ['bush', 'bush', 'bushBerry'], rock: ['rock', 'rock2', 'rockMoss'], ambient: [226, 178, 172], weather: 'leaves', music: 'hearthmere', ambience: 'wind' },
-    woods: { wall: 'garden', floor: 'garden', cliff: 'earth', base: 'm', tree: ['dtree1', 'dtree2', 'dtree3'], bush: ['bushDark'], rock: ['rockMoss', 'rock', 'rock2'], ambient: [78, 104, 150], weather: 'fireflies', shafts: true, music: 'woods', ambience: 'night' },
-    ruin: { wall: 'ruin', floor: 'ruin', base: '.', tree: ['dtree1'], bush: ['bushDark'], rock: ['rock'], ambient: [74, 66, 96], weather: 'motes', music: 'athenaeum', ambience: 'cave', banner: 'banner', arch: 'archOpen', block: 'blockSa' },
+    woods: { wall: 'garden', floor: 'garden', cliff: 'earth', base: 'm', tree: ['dtree1', 'dtree2', 'dtree3'], bush: ['bushDark'], rock: ['rockMoss', 'rock', 'rock2'], ambient: [86, 112, 158], weather: 'fireflies', shafts: true, music: 'woods', ambience: 'night' },
+    ruin: { wall: 'ruin', floor: 'ruin', base: '.', tree: ['dtree1'], bush: ['bushDark'], rock: ['rock'], ambient: [88, 80, 112], weather: 'motes', music: 'athenaeum', ambience: 'cave', banner: 'banner', arch: 'archOpen', block: 'blockSa' },
     shore: { wall: 'garden', floor: 'garden', cliff: 'rock', base: 'g', tree: ['pine1', 'pine2', 'pine1'], bush: ['bushDark', 'bush'], rock: ['rock', 'rock2'], ambient: [92, 112, 156], weather: 'mist', music: 'shore', ambience: 'water' },
-    cloister: { wall: 'cloister', floor: 'cloister', base: '.', tree: ['pine2'], bush: ['bushDark'], rock: ['rock'], ambient: [64, 80, 116], weather: 'motes', music: 'cloister', ambience: 'cave', banner: 'bannerBlue', arch: 'archBlue', block: 'block', pillar: 'pillarBlue' },
-    heights: { wall: 'solenne', floor: 'solenne', cliff: 'rock', sky: true, base: 'k', tree: ['deadtree', 'deadtree2', 'pine2'], bush: ['bushDark'], rock: ['rock', 'rock2', 'boulder'], ambient: [84, 86, 128], weather: 'storm', music: 'heights', ambience: 'storm' },
-    solenne: { wall: 'solenne', floor: 'solenne', base: '.', tree: ['deadtree'], bush: ['bushDark'], rock: ['rock'], ambient: [60, 50, 84], weather: 'gloam', music: 'citadel', ambience: 'cave', banner: 'bannerGloam', arch: 'archGold', block: 'block', pillar: 'pillarDark' },
+    cloister: { wall: 'cloister', floor: 'cloister', base: '.', tree: ['pine2'], bush: ['bushDark'], rock: ['rock'], ambient: [76, 94, 132], weather: 'motes', music: 'cloister', ambience: 'cave', banner: 'bannerBlue', arch: 'archBlue', block: 'block', pillar: 'pillarBlue' },
+    heights: { wall: 'solenne', floor: 'solenne', cliff: 'rock', sky: true, base: 'k', tree: ['deadtree', 'deadtree2', 'pine2'], bush: ['bushDark'], rock: ['rock', 'rock2', 'boulder'], ambient: [108, 112, 156], weather: 'storm', music: 'heights', ambience: 'storm' },
+    solenne: { wall: 'solenne', floor: 'solenne', base: '.', tree: ['deadtree'], bush: ['bushDark'], rock: ['rock'], ambient: [78, 68, 108], weather: 'gloam', music: 'citadel', ambience: 'cave', banner: 'bannerGloam', arch: 'archGold', block: 'block', pillar: 'pillarDark' },
     house: { wall: 'house', floor: 'house', base: '_', tree: ['tree1'], bush: ['bush'], rock: ['rock'], ambient: [176, 140, 128], weather: null, music: 'hearthmere', ambience: 'fire', indoor: true },
   };
 

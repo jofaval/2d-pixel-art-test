@@ -62,10 +62,14 @@
         for (const k of Object.keys(held)) held[k] = k.startsWith('k:') ? false : 0;
       });
       const unlock = () => {
-        anyQueued = true;
         if (G.audio && G.audio.unlock) G.audio.unlock();
       };
-      window.addEventListener('pointerdown', unlock);
+      window.addEventListener('pointerdown', () => {
+        anyQueued = true;
+        unlock();
+      });
+      // Some mobile browsers only let sound start from the end of a touch, not the start of one.
+      for (const name of ['pointerup', 'touchend', 'click']) window.addEventListener(name, unlock);
     },
 
     pollPad() {
@@ -172,9 +176,17 @@
     },
     // Human-readable name of the primary binding, for on-screen prompts.
     label(a) {
-      const pad = { act: 'A', roll: 'B', magic: 'X', next: 'Y', pause: 'START', journal: 'SELECT' };
+      const pad = { act: 'A', roll: 'B', magic: 'X', next: 'Y', prev: 'LB', pause: 'START', journal: 'SELECT' };
+      const touch = { act: 'A', roll: 'B', magic: 'X', next: 'Y', prev: 'Y', pause: 'MENU', journal: 'MENU' };
       const keys = { act: 'Z', magic: 'X', roll: 'C', next: 'E', prev: 'Q', pause: 'ESC', journal: 'I', mute: 'M', full: 'F' };
-      return (input.device === 'pad' ? pad[a] : keys[a]) || a.toUpperCase();
+      return (input.device === 'pad' ? pad : input.device === 'touch' ? touch : keys)[a] || a.toUpperCase();
+    },
+    // Short phrases for tutorial text, so that hints always match what is in the player's hands.
+    hint(what) {
+      const d = input.device;
+      if (what === 'move') return d === 'pad' ? 'the stick or the D-pad' : d === 'touch' ? 'the pad on the left' : 'the arrow keys or WASD';
+      if (what === 'swap') return d === 'pad' ? 'Y or the bumpers' : d === 'touch' ? 'Y' : 'Q and E';
+      return '';
     },
   });
 })();

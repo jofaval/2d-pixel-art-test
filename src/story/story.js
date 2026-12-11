@@ -438,7 +438,7 @@
     yield S.say('Maren', '\u2014so no one walks it alone. Good. Go on, then. I will be right behind you. Eventually.');
     G.setFlag('taper');
     G.game.hideHud = false;
-    G.toast('Move with the arrow keys or WASD.  ' + G.input.label('act') + ': talk, read, light lamps.');
+    G.toast('Move with ' + G.input.hint('move') + '.  ' + G.input.label('act') + ': talk, read, light lamps.');
   };
 
   story.scripts.ambush = function* (S) {

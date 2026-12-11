@@ -529,7 +529,9 @@
       const v = U.dirVec[dir];
       const nx = this.x + v[0] * TS;
       const ny = this.y + v[1] * TS;
-      if (G.world.blocked(nx - 7, ny - 14, 14, 14, this, 'ground')) {
+      // Never into a wall, a pit or water - and never into a one-tile-wide passage, where it would cork the room.
+      const side = (k) => G.world.walkAt(nx + v[1] * TS * k, ny - 7 + v[0] * TS * k) === 1;
+      if (G.world.blocked(nx - 7, ny - 14, 14, 14, this, 'ground') || (side(1) && side(-1))) {
         this.push = 0;
         return;
       }
@@ -663,9 +665,10 @@
         if (border && !G.input.down(dir) && !p.auto) return;
         if (!border && dir === 'up' && p.y - 3 > s.cy * TS + 13) return;
         if (s.need && !G.flag(s.need)) {
-          if (!this.warned) G.script.run(G.story.blocked(s.need));
-          this.warned = true;
-          p.y += 2;
+          const v = U.dirVec[dir];
+          p.x -= v[0] * 6;
+          p.y -= v[1] * 6;
+          G.script.run(G.story.blocked(s.need));
           return;
         }
         const [to, link] = s.to.split(':');

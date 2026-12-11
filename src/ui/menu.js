@@ -115,7 +115,8 @@
         }
         tx += w + 14;
       });
-      G.text(ctx, 'Q \u25c0 \u25b6 E', PX + PW - 10, PY + 6, { align: 'right', color: 'st1' });
+      const flip = { keys: 'Q \u25c0 \u25b6 E', pad: 'LB \u25c0 \u25b6 RB', touch: '\u25c0 \u25b6' }[G.input.device] || '';
+      G.text(ctx, flip, PX + PW - 10, PY + 6, { align: 'right', color: 'st1' });
       ctx.fillStyle = G.hex('ink2');
       ctx.fillRect(PX + 6, PY + 19, PW - 12, 1);
       const x0 = PX + 10;
@@ -218,10 +219,12 @@
         });
         const cx = x0 + 136;
         G.text(ctx, 'Controls', cx, y0, { color: 'au3' });
-        const pad = G.input.device === 'pad';
-        const C = pad
-          ? [['Stick / D-pad', 'walk'], ['A', 'blade, talk, confirm'], ['X', 'cast glyph'], ['B', 'roll'], ['Y / bumpers', 'change glyph'], ['Start', 'this menu']]
-          : [['Arrows / WASD', 'walk'], ['Z / J / Space', 'blade, talk'], ['X / K', 'cast glyph'], ['C / L / Shift', 'roll'], ['Q E / 1-4', 'change glyph'], ['Esc / I', 'menu, journal'], ['M   F', 'mute, fullscreen']];
+        const dev = G.input.device;
+        const C = dev === 'pad'
+          ? [['Stick / D-pad', 'walk'], ['A', 'blade, talk'], ['X', 'cast glyph'], ['B', 'roll'], ['Y / bumpers', 'change glyph'], ['Start', 'this menu']]
+          : dev === 'touch'
+            ? [['Pad', 'walk'], ['A', 'blade, talk'], ['X', 'cast glyph'], ['B', 'roll'], ['Y', 'change glyph'], ['Menu', 'this menu'], ['Tap', 'advance text']]
+            : [['Arrows / WASD', 'walk'], ['Z / J / Space', 'blade, talk'], ['X / K', 'cast glyph'], ['C / L / Shift', 'roll'], ['Q E / 1-4', 'change glyph'], ['Esc / I', 'menu, journal'], ['M   F', 'mute, fullscreen']];
         C.forEach(([k, d], i) => {
           G.text(ctx, k, cx, y0 + 13 + i * 11, { color: 'sa5' });
           G.text(ctx, d, cx + 68, y0 + 13 + i * 11, { color: 'st3' });

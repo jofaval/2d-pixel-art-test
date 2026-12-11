@@ -686,8 +686,8 @@
       },
       light(L, cx, cy) {
         const k = 0.95 + 0.05 * Math.sin(G.frame * 0.3);
-        L.add(this.x - cx, this.y - cy - 20 + this.hover, (this.dim ? 44 : 72) * k, 'lamp', 1);
-        L.add(p.x - cx, p.y - cy - 10, 40, 'lamp', 0.5);
+        L.add(this.x - cx, this.y - cy - 20 + this.hover, (this.dim ? 56 : 88) * k, 'lamp', 1);
+        L.add(p.x - cx, p.y - cy - 10, 48, 'lamp', 0.55);
       },
     };
   };

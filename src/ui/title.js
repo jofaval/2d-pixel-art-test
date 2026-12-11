@@ -278,7 +278,7 @@
           if (on) G.text(ctx, '\u25b6', x - 9 + (G.frame % 40 < 20 ? 0 : 1), y + i * 13, { color: 'au3', outline: 'ink' });
           G.text(ctx, it, x, y + i * 13, { color: on ? 'white' : 'st3', outline: 'ink' });
         });
-        G.text(ctx, G.input.label('act') + ' select    M mute    F fullscreen', G.W - 6, G.H - 11, { align: 'right', color: 'st2' });
+        G.text(ctx, G.input.label('act') + ' select' + (G.input.device === 'keys' ? '    M mute    F fullscreen' : ''), G.W - 6, G.H - 11, { align: 'right', color: 'st2' });
         G.text(ctx, 'v' + G.VERSION, 6, G.H - 11, { color: 'st1' });
       }
       if (this.mode === 'confirm') {

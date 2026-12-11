@@ -62,7 +62,7 @@
   story.scripts.learn_rime = function* (S) {
     yield S.say(null, 'A glyph hangs above the plinth like breath on a cold morning.', { portrait: false });
     yield* wickSay(S, ['I know this one! It is\u2014 it is the word for when you want everything to just STOP for a moment.']);
-    yield* learn(S, 'rime', 'RIME', 'The second glyph: a wave of frost. It freezes foes where they stand (strike them to shatter), turns water to ice you can walk on, and smothers flame. Switch glyphs with ' + G.input.label('prev') + ' and ' + G.input.label('next') + '.');
+    yield* learn(S, 'rime', 'RIME', 'The second glyph: a wave of frost. It freezes foes where they stand (strike them to shatter), turns water to ice you can walk on, and smothers flame. Switch glyphs with ' + G.input.hint('swap') + '.');
     yield* wickSay(S, ['\u2026Someone taught me that one. With a bowl of water and a great deal of patience. I cannot see their face.']);
     G.game.save(true);
   };

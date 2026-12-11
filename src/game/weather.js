@@ -29,7 +29,7 @@
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const v = 0.6 * pnoise(x / 32, y / 16, 8, 8, 5) + 0.4 * pnoise(x / 16, y / 8, 16, 16, 6);
-        const d = (v - 0.46) * 3.2;
+        const d = (v - 0.58) * 2.6;
         if (d > U.bayer(x, y)) {
           const i = (y * w + x) * 4;
           img.data[i] = col[0];
@@ -191,7 +191,7 @@
       } else if (k === 'mist') {
         if (!fog) buildFog();
         for (let layer = 0; layer < 2; layer++) {
-          ctx.globalAlpha = layer ? 0.1 : 0.16;
+          ctx.globalAlpha = layer ? 0.14 : 0.22;
           const ox = -wrap(weather.fogX * (layer ? 1.7 : 1) + weather.lastCx * (layer ? 0.9 : 0.6), 256);
           const oy = -wrap(weather.lastCy * (layer ? 0.9 : 0.6) + layer * 50, 128);
           for (let y = oy; y < G.H; y += 128) for (let x = ox; x < G.W; x += 256) ctx.drawImage(fog, x, y);
